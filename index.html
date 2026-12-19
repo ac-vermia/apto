@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trasteo · modelo 3D</title>
+<meta name="claude:search" content="Visor 3D de un cuarto cuadrado con una puerta y su barrido de apertura dibujado en el piso, y una caja que representa un sofá. Se puede girar, hacer zoom y cambiar entre vista 3D y vista en planta. Sirve como primera versión de una herramienta para planear un trasteo con muebles representados como cajas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#1a0f1f;--ink:#fff;--soft:#c9bcd6;--rose:#ff8fa3;--dusk:#8f7aa8;--panel:rgba(26,15,31,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0}
+canvas{display:block}
+header{position:fixed;top:16px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+h1{margin:0;font:300 clamp(32px,5vw,52px)/1.05 "Inter Tight",Inter,sans-serif}
+header p{margin:4px 0 0;color:var(--soft);max-width:38ch}
+.btns{display:flex;gap:8px;pointer-events:auto}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--dusk);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#1a0f1f}
+button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+aside{position:fixed;left:16px;bottom:16px;background:var(--panel);border:1px solid rgba(143,122,168,.4);border-radius:14px;padding:12px 16px;max-width:calc(100% - 32px)}
+aside ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+aside li{display:flex;gap:10px;align-items:center;font-size:14px}
+aside b{font-weight:600}
+.sw{width:14px;height:14px;border-radius:3px;flex:none}
+aside small{display:block;margin-top:8px;color:var(--soft);font-size:13px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft)}
+</style>
+</head>
+<body>
+<div id="load">Cargando el modelo…</div>
+<div id="view"></div>
+<header>
+  <div>
+    <h1>Trasteo</h1>
+    <p>Un cuarto de 4 × 4 m, la puerta con su barrido de apertura y el sofá como caja.</p>
+  </div>
+  <div class="btns">
+    <button id="b3d" aria-pressed="true">3D</button>
+    <button id="bplan" aria-pressed="false">Planta</button>
+  </div>
+</header>
+<aside>
+  <ul id="leg"></ul>
+  <small>Arrastra para girar, rueda o pellizca para acercar. Medidas de ejemplo.</small>
+</aside>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+// Medidas en metros. Origen en el centro del cuarto; x a la derecha, z hacia el frente.
+const room={w:4,d:4,h:2.4,t:0.1};
+const door={w:0.9,h:2.1,x0:-1.4}; // hoja en la pared del frente (z=+d/2), bisagra en x0, abre hacia adentro
+const items=[
+  {name:'Sofá',w:2.0,d:0.9,h:0.85,x:0,z:-room.d/2+0.45+0.05,color:0xff8fa3}
+];
+
+const box=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+box.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x1a0f1f);
+
+const persp=new THREE.PerspectiveCamera(45,1,0.1,100);
+persp.position.set(5.5,6,7);
+const ortho=new THREE.OrthographicCamera(-3,3,3,-3,0.1,100);
+ortho.position.set(0,20,0);ortho.up.set(0,0,-1);ortho.lookAt(0,0,0);
+let cam=persp;
+const ctl=new OrbitControls(persp,renderer.domElement);
+ctl.target.set(0,0.6,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-0.05;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x3a2a44,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);
+sun.position.set(4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});
+scene.add(sun);
+
+// Piso con cuadrícula de 50 cm
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(room.w,room.d),new THREE.MeshStandardMaterial({color:0xe9e2ee,roughness:.9}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(4,8,0xb9a9c9,0xcfc3da);grid.position.y=0.002;scene.add(grid);
+
+// Muros
+const wallMat=new THREE.MeshStandardMaterial({color:0xf6f2f8,roughness:.8,transparent:true,opacity:.92});
+function wall(w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m;}
+const {w,d,h,t}=room;
+wall(w+2*t,h,t,0,h/2,-d/2-t/2);            // fondo
+wall(t,h,d,-w/2-t/2,h/2,0);                // izquierda
+wall(t,h,d,w/2+t/2,h/2,0);                 // derecha
+// frente, con vano de puerta
+const zf=d/2+t/2, xa=door.x0, xb=door.x0+door.w;
+const leftW=xa-(-w/2-t), rightW=(w/2+t)-xb;
+wall(leftW,h,t,-w/2-t+leftW/2,h/2,zf);
+wall(rightW,h,t,xb+rightW/2,h/2,zf);
+wall(door.w,h-door.h,t,xa+door.w/2,door.h+(h-door.h)/2,zf); // dintel
+
+// Hoja de puerta abierta 90° hacia adentro, pegada a la bisagra
+const leaf=new THREE.Mesh(new THREE.BoxGeometry(0.04,door.h,door.w),new THREE.MeshStandardMaterial({color:0x8f7aa8,roughness:.6}));
+leaf.position.set(xa+0.02,door.h/2,d/2-door.w/2);leaf.castShadow=true;scene.add(leaf);
+
+// Barrido: cuarto de círculo en el piso
+const sweep=new THREE.Mesh(
+  new THREE.RingGeometry(0,door.w,48,1,0,Math.PI/2),
+  new THREE.MeshBasicMaterial({color:0x8f7aa8,transparent:true,opacity:.35,side:THREE.DoubleSide}));
+sweep.rotation.x=-Math.PI/2;sweep.position.set(xa,0.004,d/2);scene.add(sweep);
+const arcPts=[];for(let i=0;i<=48;i++){const a=i/48*Math.PI/2;arcPts.push(new THREE.Vector3(xa+door.w*Math.cos(a),0.006,d/2-door.w*Math.sin(a)));}
+scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts),new THREE.LineBasicMaterial({color:0x5b4870})));
+
+// Muebles como cajas
+for(const it of items){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(it.w,it.h,it.d),new THREE.MeshStandardMaterial({color:it.color,roughness:.5}));
+  m.position.set(it.x,it.h/2,it.z);m.castShadow=m.receiveShadow=true;scene.add(m);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x7a2b3c}));
+  m.add(e);
+}
+
+// Leyenda
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('leg').innerHTML=[
+  `<li><span class="sw" style="background:#f6f2f8"></span><span><b>Cuarto</b> ${room.w} × ${room.d} m, altura ${room.h} m</span></li>`,
+  `<li><span class="sw" style="background:#8f7aa8"></span><span><b>Puerta</b> ${door.w} × ${door.h} m, abre hacia adentro</span></li>`,
+  ...items.map(it=>`<li><span class="sw" style="background:${hex(it.color)}"></span><span><b>${esc(it.name)}</b> ${it.w} × ${it.d} × ${it.h} m</span></li>`)
+].join('');
+
+// Vistas
+const b3=document.getElementById('b3d'),bp=document.getElementById('bplan');
+function setView(plan){cam=plan?ortho:persp;ctl.enabled=!plan;b3.setAttribute('aria-pressed',!plan);bp.setAttribute('aria-pressed',plan);resize();}
+b3.addEventListener('click',()=>setView(false));
+bp.addEventListener('click',()=>setView(true));
+
+function resize(){
+  const W=innerWidth,H=innerHeight;renderer.setSize(W,H);
+  persp.aspect=W/H;persp.updateProjectionMatrix();
+  const s=3.2,a=W/H;
+  if(a>=1){ortho.left=-s*a;ortho.right=s*a;ortho.top=s;ortho.bottom=-s;}
+  else{ortho.left=-s;ortho.right=s;ortho.top=s/a;ortho.bottom=-s/a;}
+  ortho.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+document.getElementById('load').remove();
+renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam);});
+}
+</script>
+</body>
+</html>
