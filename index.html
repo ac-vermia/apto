@@ -4,49 +4,112 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trasteo · modelo 3D</title>
-<meta name="claude:search" content="Visor 3D de un cuarto cuadrado con una puerta y su barrido de apertura dibujado en el piso, y una caja que representa un sofá. Se puede girar, hacer zoom y cambiar entre vista 3D y vista en planta. Sirve como primera versión de una herramienta para planear un trasteo con muebles representados como cajas.">
+<meta name="claude:search" content="Visor 3D de un cuarto con muros recortados a un tercio de su altura, una puerta con su barrido de apertura dibujado en el piso y muebles representados como cajas. Los muebles se arrastran y giran dentro del cuarto, avisa si chocan con la puerta, y cada distribución se exporta e importa como texto JSON para compartir variaciones. Tiene vista 3D y vista en planta, como un planificador de espacios o de trasteo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#1a0f1f;--ink:#fff;--soft:#c9bcd6;--rose:#ff8fa3;--dusk:#8f7aa8;--panel:rgba(26,15,31,.82)}
+:root{color-scheme:light dark;--bg:#1a0f1f;--ink:#fff;--soft:#c9bcd6;--rose:#ff8fa3;--dusk:#8f7aa8;--warn:#ffb4a8;--panel:rgba(26,15,31,.86)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #view{position:fixed;inset:0}
-canvas{display:block}
-header{position:fixed;top:16px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none}
-h1{margin:0;font:300 clamp(32px,5vw,52px)/1.05 "Inter Tight",Inter,sans-serif}
-header p{margin:4px 0 0;color:var(--soft);max-width:38ch}
-.btns{display:flex;gap:8px;pointer-events:auto}
+canvas{display:block;touch-action:none}
 button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--dusk);background:var(--panel);color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#1a0f1f}
-button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
-aside{position:fixed;left:16px;bottom:16px;background:var(--panel);border:1px solid rgba(143,122,168,.4);border-radius:14px;padding:12px 16px;max-width:calc(100% - 32px)}
-aside ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-aside li{display:flex;gap:10px;align-items:center;font-size:14px}
-aside b{font-weight:600}
-.sw{width:14px;height:14px;border-radius:3px;flex:none}
-aside small{display:block;margin-top:8px;color:var(--soft);font-size:13px}
-#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft)}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 </style>
 </head>
 <body>
-<div id="load">Cargando el modelo…</div>
+<div id="load" style="position:fixed;inset:0;display:grid;place-items:center;color:var(--soft)">Cargando el modelo…</div>
 <div id="view"></div>
+
+<style>
+header{position:fixed;top:16px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+h1{margin:0;font:300 clamp(32px,5vw,52px)/1.05 "Inter Tight",Inter,sans-serif}
+header p{margin:4px 0 0;color:var(--soft);max-width:42ch}
+#vtag{color:var(--rose)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;pointer-events:auto}
+</style>
 <header>
   <div>
     <h1>Trasteo</h1>
-    <p>Un cuarto de 4 × 4 m, la puerta con su barrido de apertura y el sofá como caja.</p>
+    <p id="sub">Arrastra el sofá para moverlo. Los muros se ven a un tercio de su altura.</p>
   </div>
   <div class="btns">
     <button id="b3d" aria-pressed="true">3D</button>
     <button id="bplan" aria-pressed="false">Planta</button>
+    <button id="bexp">Exportar</button>
+    <button id="bimp">Importar</button>
   </div>
 </header>
+
+<style>
+aside{position:fixed;left:16px;bottom:16px;background:var(--panel);border:1px solid rgba(143,122,168,.4);border-radius:14px;padding:12px 16px;width:min(380px,calc(100% - 32px))}
+#sel{border-bottom:1px solid rgba(143,122,168,.35);padding-bottom:10px;margin-bottom:10px}
+#sel p{margin:0;font-size:14px}
+#selname{font-size:16px!important}
+#selpos{color:var(--soft)}
+#selwarn{color:var(--warn);font-weight:600;margin-top:4px!important}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+aside ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+aside li{display:flex;gap:10px;align-items:center;font-size:14px}
+.sw{width:14px;height:14px;border-radius:3px;flex:none}
+aside small{display:block;margin-top:8px;color:var(--soft);font-size:13px}
+</style>
 <aside>
+  <div id="sel">
+    <p id="selname"><b>Sofá</b></p>
+    <p id="selpos"></p>
+    <p id="selwarn" hidden></p>
+    <div class="row">
+      <button id="brot">Girar 90°</button>
+    </div>
+  </div>
   <ul id="leg"></ul>
-  <small>Arrastra para girar, rueda o pellizca para acercar. Medidas de ejemplo.</small>
+  <small id="hint">Arrastra un mueble para moverlo (pasos de 5 cm) o usa las flechas del teclado. Arrastra el fondo para girar la vista; rueda o pellizca para acercar. Medidas de ejemplo.</small>
 </aside>
+
+<style>
+dialog{background:#24152b;color:var(--ink);border:1px solid var(--dusk);border-radius:16px;padding:20px;width:min(560px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(10,5,14,.6)}
+dialog h2{margin:0 0 6px;font:600 22px/1.2 "Inter Tight",Inter,sans-serif}
+dialog p{margin:0 0 12px;color:var(--soft);font-size:14px}
+dialog label{display:block;font-size:14px;margin:10px 0 4px}
+dialog input[type=text],textarea{width:100%;font:16px/1.4 Inter,sans-serif;color:var(--ink);background:#1a0f1f;border:1px solid var(--dusk);border-radius:10px;padding:10px}
+textarea{min-height:180px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+dialog input[type=file]{font-size:14px;color:var(--soft)}
+.err{color:var(--warn);font-weight:600;min-height:1.4em;margin:8px 0 0!important}
+.ok{color:#b9f0c8}
+.primary{background:var(--rose);border-color:var(--rose);color:#1a0f1f}
+</style>
+<dialog id="dexp">
+  <h2>Exportar distribución</h2>
+  <p>Copia este texto y compártelo por correo o chat. Quien lo reciba lo pega en «Importar» y ve la misma distribución.</p>
+  <label for="vname">Nombre de la variación</label>
+  <input type="text" id="vname" placeholder="Por ejemplo: sofá contra la ventana">
+  <label for="expTxt">Distribución (JSON)</label>
+  <textarea id="expTxt" readonly></textarea>
+  <p class="err" id="expMsg" role="status"></p>
+  <div class="row">
+    <button id="bcopy" class="primary">Copiar</button>
+    <button id="bexpClose">Cerrar</button>
+  </div>
+</dialog>
+<dialog id="dimp">
+  <h2>Importar distribución</h2>
+  <p>Pega el texto que te compartieron o carga un archivo .json.</p>
+  <label for="impTxt">Texto de la distribución</label>
+  <textarea id="impTxt" placeholder='{"tipo":"vermia-distribucion", …}'></textarea>
+  <label for="impFile">O desde un archivo</label>
+  <input type="file" id="impFile" accept=".json,.txt,application/json,text/plain">
+  <p class="err" id="impMsg" role="alert"></p>
+  <div class="row">
+    <button id="bapply" class="primary">Aplicar</button>
+    <button id="breset">Volver a la inicial</button>
+    <button id="bimpClose">Cancelar</button>
+  </div>
+</dialog>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -55,100 +118,255 @@ aside small{display:block;margin-top:8px;color:var(--soft);font-size:13px}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 {
-// Medidas en metros. Origen en el centro del cuarto; x a la derecha, z hacia el frente.
-const room={w:4,d:4,h:2.4,t:0.1};
-const door={w:0.9,h:2.1,x0:-1.4}; // hoja en la pared del frente (z=+d/2), bisagra en x0, abre hacia adentro
-const items=[
-  {name:'Sofá',w:2.0,d:0.9,h:0.85,x:0,z:-room.d/2+0.45+0.05,color:0xff8fa3}
-];
+// Medidas en metros. Origen en el centro del cuarto; x a la derecha, z hacia el frente (pared de la puerta).
+const DEF={
+  room:{w:4,d:4,h:2.4,t:0.1},
+  door:{w:0.9,h:2.1,x0:-1.4}, // hoja en la pared del frente, bisagra en x0, abre hacia adentro
+  items:[{id:'sofa',name:'Sofá',w:2.0,d:0.9,h:0.85,x:0,z:-1.5,rot:0,color:'#ff8fa3'}]
+};
+const KEY='trasteo-layout-v1';
+const clone=o=>JSON.parse(JSON.stringify(o));
+let L=clone(DEF), vname='', selId=L.items[0]?.id;
 
-const box=document.getElementById('view');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toFixed(2);
+const clamp=(v,a,b)=>a>b?(a+b)/2:Math.min(Math.max(v,a),b);
+
+// ---------- Escena ----------
+const box=$('view');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
 box.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x1a0f1f);
-
 const persp=new THREE.PerspectiveCamera(45,1,0.1,100);
-persp.position.set(5.5,6,7);
+persp.position.set(4.5,5.5,6.5);
 const ortho=new THREE.OrthographicCamera(-3,3,3,-3,0.1,100);
 ortho.position.set(0,20,0);ortho.up.set(0,0,-1);ortho.lookAt(0,0,0);
 let cam=persp;
 const ctl=new OrbitControls(persp,renderer.domElement);
-ctl.target.set(0,0.6,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-0.05;
-
+ctl.target.set(0,0.3,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-0.05;
 scene.add(new THREE.HemisphereLight(0xffffff,0x3a2a44,1.1));
 const sun=new THREE.DirectionalLight(0xffffff,1.6);
 sun.position.set(4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});
 scene.add(sun);
+const world=new THREE.Group();scene.add(world);
 
-// Piso con cuadrícula de 50 cm
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(room.w,room.d),new THREE.MeshStandardMaterial({color:0xe9e2ee,roughness:.9}));
-floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(4,8,0xb9a9c9,0xcfc3da);grid.position.y=0.002;scene.add(grid);
+const wallMat=new THREE.MeshStandardMaterial({color:0xf6f2f8,roughness:.8});
+const capMat=new THREE.LineBasicMaterial({color:0x8f7aa8});
+const leafMat=new THREE.MeshStandardMaterial({color:0x8f7aa8,roughness:.6});
+const sweepMat=new THREE.MeshBasicMaterial({color:0x8f7aa8,transparent:true,opacity:.35,side:THREE.DoubleSide});
+const floorMat=new THREE.MeshStandardMaterial({color:0xe9e2ee,roughness:.9});
+let meshes=[], sweepMesh=null;
 
-// Muros
-const wallMat=new THREE.MeshStandardMaterial({color:0xf6f2f8,roughness:.8,transparent:true,opacity:.92});
-function wall(w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m;}
-const {w,d,h,t}=room;
-wall(w+2*t,h,t,0,h/2,-d/2-t/2);            // fondo
-wall(t,h,d,-w/2-t/2,h/2,0);                // izquierda
-wall(t,h,d,w/2+t/2,h/2,0);                 // derecha
-// frente, con vano de puerta
-const zf=d/2+t/2, xa=door.x0, xb=door.x0+door.w;
-const leftW=xa-(-w/2-t), rightW=(w/2+t)-xb;
-wall(leftW,h,t,-w/2-t+leftW/2,h/2,zf);
-wall(rightW,h,t,xb+rightW/2,h/2,zf);
-wall(door.w,h-door.h,t,xa+door.w/2,door.h+(h-door.h)/2,zf); // dintel
+function fp(it){return it.rot%180===0?[it.w,it.d]:[it.d,it.w];}
 
-// Hoja de puerta abierta 90° hacia adentro, pegada a la bisagra
-const leaf=new THREE.Mesh(new THREE.BoxGeometry(0.04,door.h,door.w),new THREE.MeshStandardMaterial({color:0x8f7aa8,roughness:.6}));
-leaf.position.set(xa+0.02,door.h/2,d/2-door.w/2);leaf.castShadow=true;scene.add(leaf);
-
-// Barrido: cuarto de círculo en el piso
-const sweep=new THREE.Mesh(
-  new THREE.RingGeometry(0,door.w,48,1,0,Math.PI/2),
-  new THREE.MeshBasicMaterial({color:0x8f7aa8,transparent:true,opacity:.35,side:THREE.DoubleSide}));
-sweep.rotation.x=-Math.PI/2;sweep.position.set(xa,0.004,d/2);scene.add(sweep);
-const arcPts=[];for(let i=0;i<=48;i++){const a=i/48*Math.PI/2;arcPts.push(new THREE.Vector3(xa+door.w*Math.cos(a),0.006,d/2-door.w*Math.sin(a)));}
-scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts),new THREE.LineBasicMaterial({color:0x5b4870})));
-
-// Muebles como cajas
-for(const it of items){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(it.w,it.h,it.d),new THREE.MeshStandardMaterial({color:it.color,roughness:.5}));
-  m.position.set(it.x,it.h/2,it.z);m.castShadow=m.receiveShadow=true;scene.add(m);
-  const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x7a2b3c}));
-  m.add(e);
+function clearWorld(){
+  world.traverse(o=>{o.geometry?.dispose();if(o.material?.userData?.own)o.material.dispose();});
+  world.clear();meshes=[];
 }
 
-// Leyenda
-const hex=c=>'#'+c.toString(16).padStart(6,'0');
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('leg').innerHTML=[
-  `<li><span class="sw" style="background:#f6f2f8"></span><span><b>Cuarto</b> ${room.w} × ${room.d} m, altura ${room.h} m</span></li>`,
-  `<li><span class="sw" style="background:#8f7aa8"></span><span><b>Puerta</b> ${door.w} × ${door.h} m, abre hacia adentro</span></li>`,
-  ...items.map(it=>`<li><span class="sw" style="background:${hex(it.color)}"></span><span><b>${esc(it.name)}</b> ${it.w} × ${it.d} × ${it.h} m</span></li>`)
-].join('');
+function build(){
+  clearWorld();
+  const {w,d,h,t}=L.room, door=L.door, cut=h/3;
+  // Piso y cuadrícula de 50 cm
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),floorMat);
+  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;world.add(floor);
+  const gs=Math.max(w,d);
+  const grid=new THREE.GridHelper(gs,Math.round(gs/0.5),0xb9a9c9,0xcfc3da);grid.position.y=0.002;world.add(grid);
+  // Muros recortados a un tercio de la altura
+  const wall=(ww,hh,dd,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,dd),wallMat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),capMat));world.add(m);};
+  wall(w+2*t,cut,t,0,cut/2,-d/2-t/2);
+  wall(t,cut,d,-w/2-t/2,cut/2,0);
+  wall(t,cut,d,w/2+t/2,cut/2,0);
+  const zf=d/2+t/2, xa=door.x0, xb=door.x0+door.w;
+  const lw=xa-(-w/2-t), rw=(w/2+t)-xb;
+  if(lw>0.001)wall(lw,cut,t,-w/2-t+lw/2,cut/2,zf);
+  if(rw>0.001)wall(rw,cut,t,xb+rw/2,cut/2,zf);
+  if(cut>door.h)wall(door.w,cut-door.h,t,xa+door.w/2,door.h+(cut-door.h)/2,zf);
+  // Hoja de puerta abierta 90°, también a un tercio de su altura
+  const lh=door.h/3;
+  const leaf=new THREE.Mesh(new THREE.BoxGeometry(0.04,lh,door.w),leafMat);
+  leaf.position.set(xa+0.02,lh/2,d/2-door.w/2);leaf.castShadow=true;world.add(leaf);
+  // Barrido de apertura
+  sweepMesh=new THREE.Mesh(new THREE.RingGeometry(0,door.w,48,1,0,Math.PI/2),sweepMat);
+  sweepMesh.rotation.x=-Math.PI/2;sweepMesh.position.set(xa,0.004,d/2);world.add(sweepMesh);
+  const pts=[];for(let i=0;i<=48;i++){const a=i/48*Math.PI/2;pts.push(new THREE.Vector3(xa+door.w*Math.cos(a),0.006,d/2-door.w*Math.sin(a)));}
+  world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),capMat));
+  // Muebles
+  for(const it of L.items){
+    const mat=new THREE.MeshStandardMaterial({color:it.color,roughness:.5});mat.userData.own=true;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(it.w,it.h,it.d),mat);
+    m.castShadow=m.receiveShadow=true;m.userData.id=it.id;
+    const em=new THREE.LineBasicMaterial({color:0x7a2b3c});em.userData.own=true;
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),em));
+    world.add(m);meshes.push(m);
+    clampItem(it);
+  }
+  const s=Math.max(w,d)/2+1;
+  Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s});sun.shadow.camera.updateProjectionMatrix();
+  if(!L.items.some(i=>i.id===selId))selId=L.items[0]?.id;
+  legend();resize();refresh();
+}
 
-// Vistas
-const b3=document.getElementById('b3d'),bp=document.getElementById('bplan');
-function setView(plan){cam=plan?ortho:persp;ctl.enabled=!plan;b3.setAttribute('aria-pressed',!plan);bp.setAttribute('aria-pressed',plan);resize();}
-b3.addEventListener('click',()=>setView(false));
-bp.addEventListener('click',()=>setView(true));
+function clampItem(it){
+  const [fw,fd]=fp(it),{w,d}=L.room;
+  it.x=clamp(it.x,-w/2+fw/2,w/2-fw/2);
+  it.z=clamp(it.z,-d/2+fd/2,d/2-fd/2);
+}
+function rect(it){const [fw,fd]=fp(it);return{x0:it.x-fw/2,x1:it.x+fw/2,z0:it.z-fd/2,z1:it.z+fd/2};}
+function hitsDoor(it){
+  const r=rect(it),hx=L.door.x0,hz=L.room.d/2,R=L.door.w;
+  if(r.x1<=hx)return false;
+  const cx=Math.min(Math.max(hx,r.x0),r.x1),cz=Math.min(Math.max(hz,r.z0),r.z1);
+  return (cx-hx)**2+(cz-hz)**2<R*R-1e-6;
+}
+function overlaps(a,b){const p=rect(a),q=rect(b);return p.x0<q.x1-1e-6&&q.x0<p.x1-1e-6&&p.z0<q.z1-1e-6&&q.z0<p.z1-1e-6;}
 
+function refresh(){
+  const warn={};
+  for(const it of L.items){
+    const w=[];
+    if(hitsDoor(it))w.push('choca con la apertura de la puerta');
+    for(const o of L.items)if(o!==it&&overlaps(it,o))w.push(`se cruza con ${o.name}`);
+    warn[it.id]=w;
+  }
+  for(const m of meshes){
+    const it=L.items.find(i=>i.id===m.userData.id);if(!it)continue;
+    m.position.set(it.x,it.h/2,it.z);m.rotation.y=-it.rot*Math.PI/180;
+    m.material.color.set(warn[it.id].length?'#e5484d':it.color);
+    m.children[0].material.color.set(it.id===selId?'#ffffff':'#7a2b3c');
+  }
+  const it=L.items.find(i=>i.id===selId);
+  $('sel').hidden=!it;
+  if(it){
+    const r=rect(it),{w,d}=L.room;
+    $('selname').innerHTML=`<b>${esc(it.name)}</b> · ${fmt(it.w)} × ${fmt(it.d)} × ${fmt(it.h)} m · giro ${it.rot}°`;
+    $('selpos').textContent=`A los muros: izq. ${fmt(r.x0+w/2)} m · der. ${fmt(w/2-r.x1)} m · fondo ${fmt(r.z0+d/2)} m · puerta ${fmt(d/2-r.z1)} m`;
+    const ws=warn[it.id];
+    $('selwarn').hidden=!ws.length;
+    $('selwarn').textContent=ws.length?'Ojo: '+ws.join(' y ')+'.':'';
+  }
+  save();
+}
+
+function legend(){
+  const {w,d,h}=L.room;
+  $('sub').innerHTML=`Cuarto de ${fmt(w)} × ${fmt(d)} m. Arrastra los muebles para moverlos; muros mostrados a ${fmt(h/3)} m (un tercio de ${fmt(h)} m).`+(vname?` <span id="vtag">Variación: ${esc(vname)}</span>`:'');
+  $('leg').innerHTML=[
+    `<li><span class="sw" style="background:#f6f2f8"></span><span><b>Cuarto</b> ${fmt(w)} × ${fmt(d)} m, altura ${fmt(h)} m</span></li>`,
+    `<li><span class="sw" style="background:#8f7aa8"></span><span><b>Puerta</b> ${fmt(L.door.w)} × ${fmt(L.door.h)} m, abre hacia adentro</span></li>`,
+    ...L.items.map(it=>`<li><span class="sw" style="background:${esc(it.color)}"></span><span><b>${esc(it.name)}</b> ${fmt(it.w)} × ${fmt(it.d)} × ${fmt(it.h)} m</span></li>`)
+  ].join('');
+}
+
+// ---------- Arrastrar muebles ----------
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hp=new THREE.Vector3();
+const STEP=0.05;
+function aim(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);}
+let drag=null;
+box.addEventListener('pointerdown',e=>{
+  aim(e);
+  const h=ray.intersectObjects(meshes,false)[0];
+  if(!h)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  const it=L.items.find(i=>i.id===h.object.userData.id);if(!it)return;
+  selId=it.id;
+  if(!ray.ray.intersectPlane(plane,hp))return;
+  drag={it,ox:it.x-hp.x,oz:it.z-hp.z,pid:e.pointerId};
+  ctl.enabled=false;box.style.cursor='grabbing';
+  refresh();
+},true);
+addEventListener('pointermove',e=>{
+  if(!drag){aim(e);box.style.cursor=ray.intersectObjects(meshes,false).length?'grab':'';return;}
+  if(e.pointerId!==drag.pid)return;
+  aim(e);if(!ray.ray.intersectPlane(plane,hp))return;
+  drag.it.x=Math.round((hp.x+drag.ox)/STEP)*STEP;
+  drag.it.z=Math.round((hp.z+drag.oz)/STEP)*STEP;
+  clampItem(drag.it);refresh();
+});
+function endDrag(){if(!drag)return;drag=null;ctl.enabled=cam===persp;box.style.cursor='';}
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+
+$('brot').addEventListener('click',()=>{const it=L.items.find(i=>i.id===selId);if(!it)return;it.rot=(it.rot+90)%360;clampItem(it);refresh();});
+addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  const it=L.items.find(i=>i.id===selId);if(!it)return;
+  const mv={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(mv){e.preventDefault();it.x+=mv[0]*STEP;it.z+=mv[1]*STEP;clampItem(it);refresh();}
+  else if(e.key==='r'||e.key==='R'){it.rot=(it.rot+90)%360;clampItem(it);refresh();}
+});
+
+// ---------- Vistas ----------
+function setView(plan){cam=plan?ortho:persp;ctl.enabled=!plan;$('b3d').setAttribute('aria-pressed',!plan);$('bplan').setAttribute('aria-pressed',plan);resize();}
+$('b3d').addEventListener('click',()=>setView(false));
+$('bplan').addEventListener('click',()=>setView(true));
 function resize(){
   const W=innerWidth,H=innerHeight;renderer.setSize(W,H);
   persp.aspect=W/H;persp.updateProjectionMatrix();
-  const s=3.2,a=W/H;
+  const s=Math.max(L.room.w,L.room.d)/2+1.2,a=W/H;
   if(a>=1){ortho.left=-s*a;ortho.right=s*a;ortho.top=s;ortho.bottom=-s;}
   else{ortho.left=-s;ortho.right=s;ortho.top=s/a;ortho.bottom=-s/a;}
   ortho.updateProjectionMatrix();
 }
-addEventListener('resize',resize);resize();
-document.getElementById('load').remove();
-renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam);});
+addEventListener('resize',resize);
+
+// ---------- Exportar / importar ----------
+function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;}
+function exportText(){return JSON.stringify({tipo:'vermia-distribucion',version:1,nombre:vname,fecha:today(),room:L.room,door:L.door,items:L.items},null,2);}
+const dexp=$('dexp'),dimp=$('dimp');
+$('bexp').addEventListener('click',()=>{$('vname').value=vname;$('expTxt').value=exportText();$('expMsg').textContent='';$('expMsg').className='err';dexp.showModal();});
+$('vname').addEventListener('input',e=>{vname=e.target.value.slice(0,80);$('expTxt').value=exportText();legend();save();});
+$('bcopy').addEventListener('click',async()=>{
+  const ta=$('expTxt'),m=$('expMsg');
+  try{await navigator.clipboard.writeText(ta.value);m.className='err ok';m.textContent='Copiado. Ya lo puedes pegar en un correo o chat.';}
+  catch{ta.focus();ta.select();m.className='err';m.textContent='No pude copiar automáticamente: el texto quedó seleccionado, cópialo con Ctrl+C o mantén presionado.';}
+});
+$('bexpClose').addEventListener('click',()=>dexp.close());
+
+function parseLayout(txt){
+  let o;try{o=JSON.parse(txt);}catch{throw new Error('El texto no es un JSON válido. Revisa que lo hayas copiado completo.');}
+  const num=(v,a,b)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b;
+  if(!o||!Array.isArray(o.items))throw new Error('No encontré la lista de muebles ("items").');
+  const r=o.room||{};
+  const room=num(r.w,1,30)&&num(r.d,1,30)&&num(r.h,1.5,6)?{w:r.w,d:r.d,h:r.h,t:num(r.t,0.02,0.5)?r.t:0.1}:clone(DEF.room);
+  const dr=o.door||{};
+  const door=num(dr.w,0.4,3)&&num(dr.h,1,room.h)&&num(dr.x0,-room.w/2,room.w/2-dr.w)?{w:dr.w,h:dr.h,x0:dr.x0}:clone(DEF.door);
+  const seen=new Set();
+  const items=o.items.slice(0,60).map((it,i)=>{
+    if(!it||!num(it.w,.05,10)||!num(it.d,.05,10)||!num(it.h,.05,5))throw new Error(`El mueble ${i+1} no tiene medidas válidas.`);
+    let id=String(it.id||'m'+i).slice(0,40);while(seen.has(id))id+='_';seen.add(id);
+    return{id,name:String(it.name||'Mueble '+(i+1)).slice(0,60),w:it.w,d:it.d,h:it.h,
+      x:num(it.x,-50,50)?it.x:0,z:num(it.z,-50,50)?it.z:0,
+      rot:[0,90,180,270].includes(it.rot)?it.rot:0,
+      color:/^#[0-9a-f]{6}$/i.test(it.color)?it.color:'#ff8fa3'};
+  });
+  return{name:typeof o.nombre==='string'?o.nombre.slice(0,80):'',L:{room,door,items}};
+}
+$('bimp').addEventListener('click',()=>{$('impTxt').value='';$('impFile').value='';$('impMsg').textContent='';dimp.showModal();});
+$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(f.size>500000){$('impMsg').textContent='El archivo es demasiado grande para una distribución.';return;}$('impTxt').value=await f.text();$('impMsg').textContent='';});
+$('bapply').addEventListener('click',()=>{
+  try{const p=parseLayout($('impTxt').value);L=p.L;vname=p.name;selId=L.items[0]?.id;build();dimp.close();}
+  catch(err){$('impMsg').textContent=err.message;}
+});
+$('breset').addEventListener('click',()=>{L=clone(DEF);vname='';selId=L.items[0]?.id;build();dimp.close();});
+$('bimpClose').addEventListener('click',()=>dimp.close());
+
+// ---------- Guardado local y recarga ----------
+function save(){try{localStorage.setItem(KEY,JSON.stringify({L,vname}));}catch{}}
+window.claude?.hot?.snapshot?.(()=>({L,vname}));
+function start(data){
+  let src=data&&data.L?data:null;
+  if(!src){try{src=JSON.parse(localStorage.getItem(KEY)||'null');}catch{src=null;}}
+  if(src&&src.L){try{const p=parseLayout(JSON.stringify({...src.L,nombre:src.vname||''}));L=p.L;vname=p.name;}catch{}}
+  selId=L.items[0]?.id;
+  build();
+  $('load').remove();
+  renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam);});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
 </body>
