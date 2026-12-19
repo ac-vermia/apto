@@ -271,6 +271,8 @@ const TX={
   wDoorRoom:['choca con el barrido de la puerta de {room}','hits the swing of the door to {room}'],
   wSpace:['ocupa el espacio marcado para {name}','takes the space marked for {name}'],
   wCross:['se cruza con {name}','overlaps {name}'],
+  wCloset:['choca con la apertura de las puertas del clóset','hits the swing of the closet doors'],
+  closet:['Clóset','Closet'],
   hasWarn:['Tiene avisos','Has warnings'],
   deleted:['Borraste «{name}».','You deleted “{name}”.'],
   eMax:['Ya hay {n} objetos; borra alguno para crear otro.','There are already {n} objects; delete one to create another.'],
@@ -312,8 +314,9 @@ function T(k,v={}){const row=hasKey(k)?TX[k]:null;const s=row?(row[LANGS.indexOf
 // Los cuartos se definen entre ejes de muros; el espacio libre queda medio muro hacia adentro.
 // Puertas: axis 'h' = en un muro horizontal (z=c), 'v' = en un muro vertical (x=c); a = inicio del vano a lo largo del muro.
 // auto:true = nombre por defecto, se traduce con el idioma; al renombrarlo deja de traducirse.
+function CLOSET(){return [0,1,2,3].map(i=>({id:'closet-'+(i+1),axis:'h',c:0,a:1.0+0.3*i,w:0.3,hinge:i%2?'end':'start',into:'alcoba',closet:true}));}
 const DEF={
-  h:2.4,t:0.1,
+  ver:3,h:2.4,t:0.1,
   rooms:[
     {id:'alcoba',name:'Alcoba',auto:true,x:0,z:0,w:3.2,d:3.4},
     {id:'cocina',name:'Cocina',auto:true,x:0,z:3.4,w:3.2,d:2.6},
@@ -322,7 +325,9 @@ const DEF={
   doors:[
     {id:'principal',axis:'h',c:6,a:6.4,w:0.9,hinge:'end',into:'sala',main:true},
     {id:'d-alcoba',axis:'v',c:3.2,a:2.4,w:0.8,hinge:'end',into:'alcoba'},
-    {id:'d-cocina',axis:'v',c:3.2,a:3.7,w:0.8,hinge:'start',into:'cocina'}
+    {id:'d-cocina',axis:'v',c:3.2,a:3.7,w:0.8,hinge:'start',into:'cocina'},
+    // Clóset de la alcoba: 4 puertas de 0.30 m en el muro opuesto al de la cocina, abren por pares; no cortan el muro
+    ...CLOSET()
   ],
   fixed:[
     {id:'meson',name:'Mesón',auto:true,kind:'box',room:'cocina',x:1.95,z:5.65,w:2.4,d:0.6,h:0.9},
@@ -380,6 +385,9 @@ const leafMat=new THREE.MeshStandardMaterial({color:0x2e7d36,roughness:.6});
 const sweepMat=new THREE.MeshBasicMaterial({color:0x40A049,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false});
 const floorMat=new THREE.MeshStandardMaterial({color:0xe6ece5,roughness:.9});
 const gridMat=new THREE.LineBasicMaterial({color:0xc4d6c6});
+const closetSweepMat=new THREE.MeshBasicMaterial({color:0xc9a227,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false});
+const closetLineMat=new THREE.LineBasicMaterial({color:0xa8861c});
+const closetLeafMat=new THREE.MeshStandardMaterial({color:0xa8861c,roughness:.6});
 const fixedMat=new THREE.MeshStandardMaterial({color:0xb9c2b8,roughness:.7});
 let meshes=[], BB=bounds();
 
@@ -400,7 +408,7 @@ function doorGeo(d){
   if(d.axis==='h'){const s=(r?r.z+r.d/2:d.c-1)>d.c?1:-1;return{hx:along,hz:d.c+s*L.t/2,ua:[dir,0],up:[0,s]};}
   const s=(r?r.x+r.w/2:d.c-1)>d.c?1:-1;return{hx:d.c+s*L.t/2,hz:along,ua:[0,dir],up:[s,0]};
 }
-function doorWarn(d){if(d.main)return T('wDoorMain');const r=roomById(d.into);return T('wDoorRoom',{room:theRoom(r)});}
+function doorWarn(d){if(d.closet)return T('wCloset');if(d.main)return T('wDoorMain');const r=roomById(d.into);return T('wDoorRoom',{room:theRoom(r)});}
 function hitsDoor(it,d){
   const g=doorGeo(d),r=rect(it),xs=[r.x0-g.hx,r.x1-g.hx],zs=[r.z0-g.hz,r.z1-g.hz];
   const mm=a=>[Math.min(...a),Math.max(...a)];
@@ -421,7 +429,7 @@ function wallSegs(){
   for(const ax of ['h','v'])for(const {c,iv} of lines[ax].values()){
     iv.sort((a,b)=>a[0]-b[0]);
     const u=[];for(const [s,e] of iv){const l=u[u.length-1];if(l&&s<=l[1]+1e-6)l[1]=Math.max(l[1],e);else u.push([s,e]);}
-    const ds=L.doors.filter(d=>d.axis===ax&&near(d.c,c)).map(d=>[d.a,d.a+d.w]);
+    const ds=L.doors.filter(d=>!d.closet&&d.axis===ax&&near(d.c,c)).map(d=>[d.a,d.a+d.w]);
     let cur=u;
     for(const [a,b] of ds){const n=[];for(const [s,e] of cur){if(b<=s||a>=e){n.push([s,e]);continue;}if(a>s+1e-6)n.push([s,a]);if(b<e-1e-6)n.push([b,e]);}cur=n;}
     for(const [s,e] of cur)segs.push({ax,c,s,e,ds});
@@ -499,12 +507,19 @@ function build(){
     for(let i=0;i<=N;i++){const a=i/N*Math.PI/2,px=g.hx+d.w*(Math.cos(a)*g.ua[0]+Math.sin(a)*g.up[0]),pz=g.hz+d.w*(Math.cos(a)*g.ua[1]+Math.sin(a)*g.up[1]);pos.push(px,0.004,pz);arc.push(new THREE.Vector3(px,0.006,pz));}
     for(let i=0;i<N;i++)idx.push(0,i+1,i+2);
     const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setIndex(idx);
-    world.add(new THREE.Mesh(sg,sweepMat));
-    world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc),capMat));
-    const leafGeo=g.up[0]!==0?new THREE.BoxGeometry(d.w,lh,0.04):new THREE.BoxGeometry(0.04,lh,d.w);
-    const leaf=new THREE.Mesh(leafGeo,leafMat);
+    world.add(new THREE.Mesh(sg,d.closet?closetSweepMat:sweepMat));
+    world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc),d.closet?closetLineMat:capMat));
+    const lt=d.closet?0.02:0.04,leafGeo=g.up[0]!==0?new THREE.BoxGeometry(d.w,lh,lt):new THREE.BoxGeometry(lt,lh,d.w);
+    const leaf=new THREE.Mesh(leafGeo,d.closet?closetLeafMat:leafMat);
     leaf.position.set(g.hx+g.up[0]*d.w/2+g.ua[0]*0.02,lh/2,g.hz+g.up[1]*d.w/2+g.ua[1]*0.02);leaf.castShadow=true;world.add(leaf);
   }
+  // Rótulo del clóset delante de sus puertas
+  {const cd=L.doors.filter(d=>d.closet);
+   if(cd.length){const g0=doorGeo(cd[0]),a0=Math.min(...cd.map(d=>d.a)),a1=Math.max(...cd.map(d=>d.a+d.w)),len=a1-a0,dep=Math.max(...cd.map(d=>d.w));
+    const lab=flat(len,0.22,twoLines(`${T('closet')} · ${cd.length} × ${fmt(cd[0].w)} m`,'','#7a6214',''));
+    if(cd[0].axis==='h')lab.position.set((a0+a1)/2,0.007,g0.hz+g0.up[1]*(dep+0.15));
+    else{lab.rotation.z=Math.PI/2;lab.position.set(g0.hx+g0.up[0]*(dep+0.15),0.007,(a0+a1)/2);}
+    world.add(lab);}}
   // Nombre y medidas de cada cuarto en el piso
   for(const r of L.rooms){
     const [cw,cd]=innerSize(r),lw=Math.min(cw*0.85,2.8),lhh=lw*0.32;
@@ -555,7 +570,7 @@ function warnings(){
     for(const d of L.doors)if(hitsDoor(it,d))w.push(doorWarn(d));
     for(const f of L.fixed)if(overlaps(it,f))w.push(f.kind==='floor'?T('wSpace',{name:theFixed(f)}):T('wCross',{name:theFixed(f)}));
     for(const o of L.items)if(o!==it&&overlaps(it,o))w.push(T('wCross',{name:o.name}));
-    out[it.id]=w;
+    out[it.id]=[...new Set(w)];
   }
   return out;
 }
@@ -784,7 +799,7 @@ function parseLayout(txt){
   const rid=new Set(rooms.map(r=>r.id));
   const h=isNum(ap.h,1.5,6)?ap.h:2.4, t=isNum(ap.t,0.02,0.5)?ap.t:0.1;
   const doors=(Array.isArray(ap.doors)?ap.doors:[]).slice(0,30).filter(d=>d&&(d.axis==='h'||d.axis==='v')&&isNum(d.c,-100,100)&&isNum(d.a,-100,100)&&isNum(d.w,0.4,3)&&rid.has(d.into))
-    .map((d,i)=>({id:uid(d.id,'p'+i),axis:d.axis,c:d.c,a:d.a,w:d.w,hinge:d.hinge==='end'?'end':'start',into:d.into,...(d.main?{main:true}:{})}));
+    .map((d,i)=>({id:uid(d.id,'p'+i),axis:d.axis,c:d.c,a:d.a,w:d.w,hinge:d.hinge==='end'?'end':'start',into:d.into,...(d.main?{main:true}:{}),...(d.closet?{closet:true}:{})}));
   const fixed=(Array.isArray(ap.fixed)?ap.fixed:[]).slice(0,20).filter(f=>f&&(f.kind==='box'||f.kind==='floor')&&rid.has(f.room)&&isNum(f.x,-100,100)&&isNum(f.z,-100,100)&&isNum(f.w,0.05,10)&&isNum(f.d,0.05,10))
     .map((f,i)=>{const id=uid(f.id,'f'+i);return{id,name:str(f.name,40,T('fixedN')),auto:autoOf(f,id,'fixed.'),kind:f.kind,room:f.room,x:f.x,z:f.z,w:f.w,d:f.d,h:f.kind==='box'&&isNum(f.h,0.05,3)?f.h:0};});
   const items=rawItems.slice(0,MAXITEMS).map((it,i)=>{
@@ -800,7 +815,7 @@ function parseLayout(txt){
 $('bimp').addEventListener('click',()=>{$('impTxt').value='';$('impFile').value='';$('impMsg').textContent='';dimp.showModal();});
 $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(f.size>500000){$('impMsg').textContent=T('eBigFile');return;}$('impTxt').value=await f.text();$('impMsg').textContent='';});
 $('bapply').addEventListener('click',()=>{
-  try{const p=parseLayout($('impTxt').value);L=p.L;vname=p.name;selId=null;undo=null;build();placeCamera();dimp.close();}
+  try{const p=parseLayout($('impTxt').value);L={ver:3,...p.L};vname=p.name;selId=null;undo=null;build();placeCamera();dimp.close();}
   catch(err){$('impMsg').textContent=err.message;}
 });
 $('breset').addEventListener('click',()=>{L=clone(DEF);vname='';selId=null;undo=null;build();placeCamera();dimp.close();});
@@ -812,7 +827,11 @@ window.claude?.hot?.snapshot?.(()=>({L,vname}));
 function start(data){
   let src=data&&data.L?data:null;
   if(!src){try{src=JSON.parse(localStorage.getItem(KEY)||'null');}catch{src=null;}}
-  if(src&&src.L){try{const s=src.L,p=parseLayout({nombre:src.vname||'',apto:{h:s.h,t:s.t,rooms:s.rooms,doors:s.doors,fixed:s.fixed},items:s.items});L=p.L;vname=p.name;}catch{L=clone(DEF);}}
+  if(src&&src.L){try{const s=src.L,p=parseLayout({nombre:src.vname||'',apto:{h:s.h,t:s.t,rooms:s.rooms,doors:s.doors,fixed:s.fixed},items:s.items});L=p.L;vname=p.name;
+    const a=roomById('alcoba'),d0=DEF.rooms[0];
+    if(!(s.ver>=3)&&a&&near(a.x,d0.x)&&near(a.z,d0.z)&&near(a.w,d0.w)&&near(a.d,d0.d)&&!L.doors.some(d=>d.closet))L.doors.push(...CLOSET());
+  }catch{L=clone(DEF);}}
+  L.ver=3;
   applyStatic();
   build();placeCamera();
   $('load').remove();
