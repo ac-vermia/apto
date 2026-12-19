@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Trasteo · modelo 3D</title>
-<meta name="claude:search" content="Visor 3D de un apartamento pequeño con alcoba, cocina y sala-comedor, muros recortados a un tercio de su altura y puertas con su barrido de apertura en el piso. Cada cuarto tiene nombre y se puede renombrar. Se crean objetos como cajas con sus medidas y el cuarto donde van, se arrastran dentro del cuarto, se giran, se mueven a otro cuarto o se borran, con avisos de choque. La distribución se exporta e importa como JSON. Vista 3D y en planta, como planificador de trasteo.">
+<meta name="claude:search" content="Visor 3D de un apartamento pequeño con alcoba, cocina y sala-comedor, muros recortados a un tercio de su altura y puertas con su barrido de apertura en el piso. Cada cuarto tiene nombre y se puede renombrar. Se crean objetos como cajas con sus medidas y el cuarto donde van, se arrastran dentro del cuarto, se giran, se mueven a otro cuarto o se borran, con avisos de choque. La distribución se exporta e importa como JSON. Vista 3D y en planta, en español o inglés, como planificador de trasteo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -22,13 +22,19 @@ button[aria-pressed=true],.primary{background:var(--green);border-color:var(--gr
 button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 select{font:15px Montserrat,sans-serif;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--green);background:#fff;color:var(--ink)}
 
-header{position:fixed;top:16px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#langbar{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;padding-top:env(safe-area-inset-top)}
+#langTab{min-height:34px;padding:0 16px;font-size:13px;border-top:none;border-radius:0 0 14px 14px;box-shadow:0 2px 10px rgba(29,42,30,.12)}
+#langTab b{color:var(--green)}
+#langOpts{display:flex;gap:8px;margin-top:6px;padding:8px;background:var(--panel);border:1px solid rgba(64,160,73,.35);border-radius:14px;box-shadow:0 4px 18px rgba(29,42,30,.15)}
+#langOpts button{min-height:40px}
+
+header{position:fixed;top:calc(46px + env(safe-area-inset-top));left:16px;right:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none}
 h1{margin:0;font:700 clamp(30px,5vw,46px)/1.05 Merriweather,Georgia,serif;color:var(--green)}
 header p{margin:4px 0 0;color:var(--soft);max-width:44ch}
 #vtag{color:var(--green)}
 .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;pointer-events:auto;max-width:640px}
 
-aside{position:fixed;left:16px;bottom:16px;background:var(--panel);border:1px solid rgba(64,160,73,.35);box-shadow:0 4px 18px rgba(29,42,30,.12);border-radius:14px;padding:12px 16px;width:min(400px,calc(100% - 32px));max-height:calc(100vh - 170px);overflow-y:auto}
+aside{position:fixed;left:16px;bottom:16px;background:var(--panel);border:1px solid rgba(64,160,73,.35);box-shadow:0 4px 18px rgba(29,42,30,.12);border-radius:14px;padding:12px 16px;width:min(400px,calc(100% - 32px));max-height:calc(100vh - 200px);overflow-y:auto}
 #tog{position:absolute;top:6px;right:6px;min-height:36px;padding:0 12px;font-size:13px}
 aside.min{width:auto;padding:6px;overflow:visible}
 aside.min>*:not(#tog){display:none!important}
@@ -71,12 +77,13 @@ dialog input[type=file]{font-size:14px;color:var(--soft)}
 .rname small{color:var(--soft);font-size:13px}
 
 @media (max-width:640px){
- header{top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;gap:8px}
+ #langTab{min-height:30px;font-size:12px;padding:0 14px}
+ header{top:calc(38px + env(safe-area-inset-top));left:10px;right:10px;gap:8px}
  h1{font-size:26px}
  header p{display:none}
  .btns{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
  .btns button{padding:0 6px;font-size:14px}
- aside{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;padding:10px 12px;max-height:46vh}
+ aside{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;padding:10px 12px;max-height:44vh}
  aside.min{left:auto;right:8px}
  #sel p{font-size:13px}
  #selname{font-size:14px!important}
@@ -88,7 +95,18 @@ dialog input[type=file]{font-size:14px;color:var(--soft)}
 </head>
 <body>
 <div id="load" style="position:fixed;inset:0;display:grid;place-items:center;color:var(--soft)">Cargando el modelo…</div>
+<script>
+try{if(localStorage.getItem('trasteo-lang')==='en'){document.documentElement.lang='en';document.getElementById('load').textContent='Loading the model…';}}catch(e){}
+</script>
 <div id="view"></div>
+
+<div id="langbar">
+  <button id="langTab" aria-expanded="false" aria-controls="langOpts"><span data-i18n="lang">Idioma</span> · <b id="langCode">ES</b> <span id="langChev" aria-hidden="true">▾</span></button>
+  <div id="langOpts" role="group" aria-labelledby="langTab" hidden>
+    <button data-lang="es" lang="es" aria-pressed="true">Español</button>
+    <button data-lang="en" lang="en" aria-pressed="false">English</button>
+  </div>
+</div>
 
 <header>
   <div>
@@ -97,93 +115,93 @@ dialog input[type=file]{font-size:14px;color:var(--soft)}
   </div>
   <div class="btns">
     <button id="b3d" aria-pressed="true">3D</button>
-    <button id="bplan" aria-pressed="false">Planta</button>
-    <button id="bnew" class="primary">Nuevo objeto</button>
-    <button id="brooms">Cuartos</button>
-    <button id="bexp">Exportar</button>
-    <button id="bimp">Importar</button>
+    <button id="bplan" aria-pressed="false" data-i18n="plan">Planta</button>
+    <button id="bnew" class="primary" data-i18n="newObj">Nuevo objeto</button>
+    <button id="brooms" data-i18n="rooms">Cuartos</button>
+    <button id="bexp" data-i18n="export">Exportar</button>
+    <button id="bimp" data-i18n="import">Importar</button>
   </div>
 </header>
 
 <aside id="panel">
   <button id="tog" aria-expanded="true" aria-controls="panel">Minimizar</button>
-  <div id="undo" hidden><span id="undoTxt"></span><button id="bundo">Deshacer</button></div>
+  <div id="undo" hidden><span id="undoTxt"></span><button id="bundo" data-i18n="undo">Deshacer</button></div>
   <div id="sel" hidden>
     <p id="selname"></p>
     <p id="selpos"></p>
     <p id="selwarn" hidden aria-live="polite"></p>
     <div class="row">
-      <button id="brot">Girar 90°</button>
-      <button id="bdel" class="danger">Borrar</button>
+      <button id="brot" data-i18n="rotate">Girar 90°</button>
+      <button id="bdel" class="danger" data-i18n="delete">Borrar</button>
     </div>
     <div class="row">
-      <label for="selroom">Mover a</label>
+      <label for="selroom" data-i18n="moveTo">Mover a</label>
       <select id="selroom"></select>
     </div>
   </div>
   <h2 id="listHead">Objetos</h2>
-  <p id="empty">Todavía no hay objetos. Usa «Nuevo objeto» para crear uno con sus medidas.</p>
+  <p id="empty" data-i18n="empty">Todavía no hay objetos. Usa «Nuevo objeto» para crear uno con sus medidas.</p>
   <ul id="list"></ul>
-  <small id="hint">Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista; rueda o pellizca para acercar. Medidas de ejemplo.</small>
+  <small id="hint" data-i18n="hint">Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista; rueda o pellizca para acercar. Medidas de ejemplo.</small>
 </aside>
 
 <dialog id="dnew">
   <form id="fnew">
-    <h2>Nuevo objeto</h2>
-    <p>Mídelo como una caja: ancho, fondo y alto en metros.</p>
-    <label for="nName">Nombre</label>
-    <input type="text" id="nName" maxlength="60" placeholder="Por ejemplo: sofá, mesa, cama" autocomplete="off">
+    <h2 data-i18n="newObj">Nuevo objeto</h2>
+    <p data-i18n="newIntro">Mídelo como una caja: ancho, fondo y alto en metros.</p>
+    <label for="nName" data-i18n="name">Nombre</label>
+    <input type="text" id="nName" maxlength="60" data-i18n-ph="namePh" placeholder="Por ejemplo: sofá, mesa, cama" autocomplete="off">
     <div class="dims">
-      <div><label for="nW">Ancho (m)</label><input type="text" id="nW" inputmode="decimal" placeholder="2.00"></div>
-      <div><label for="nD">Fondo (m)</label><input type="text" id="nD" inputmode="decimal" placeholder="0.90"></div>
-      <div><label for="nH">Alto (m)</label><input type="text" id="nH" inputmode="decimal" placeholder="0.85"></div>
+      <div><label for="nW" data-i18n="width">Ancho (m)</label><input type="text" id="nW" inputmode="decimal" placeholder="2.00"></div>
+      <div><label for="nD" data-i18n="depth">Fondo (m)</label><input type="text" id="nD" inputmode="decimal" placeholder="0.90"></div>
+      <div><label for="nH" data-i18n="height">Alto (m)</label><input type="text" id="nH" inputmode="decimal" placeholder="0.85"></div>
     </div>
-    <label for="nRoom">Cuarto</label>
+    <label for="nRoom" data-i18n="room">Cuarto</label>
     <select id="nRoom"></select>
-    <label for="nColor">Color</label>
+    <label for="nColor" data-i18n="color">Color</label>
     <input type="color" id="nColor" value="#40A049">
     <p class="err" id="newMsg" role="alert"></p>
     <div class="row">
-      <button type="submit" class="primary">Crear</button>
-      <button type="button" id="bnewClose">Cancelar</button>
+      <button type="submit" class="primary" data-i18n="create">Crear</button>
+      <button type="button" id="bnewClose" data-i18n="cancel">Cancelar</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="drooms">
-  <h2>Cuartos</h2>
-  <p>Cambia el nombre de cada cuarto. Las medidas son el espacio libre entre muros.</p>
+  <h2 data-i18n="rooms">Cuartos</h2>
+  <p data-i18n="roomsIntro">Cambia el nombre de cada cuarto. Las medidas son el espacio libre entre muros.</p>
   <div id="roomFields"></div>
   <div class="row">
-    <button id="broomsClose" class="primary">Listo</button>
+    <button id="broomsClose" class="primary" data-i18n="done">Listo</button>
   </div>
 </dialog>
 
 <dialog id="dexp">
-  <h2>Exportar distribución</h2>
-  <p>Copia este texto y compártelo por correo o chat. Quien lo reciba lo pega en «Importar» y ve el mismo apartamento con sus objetos.</p>
-  <label for="vname">Nombre de la variación</label>
-  <input type="text" id="vname" placeholder="Por ejemplo: cama contra la ventana">
-  <label for="expTxt">Distribución (JSON)</label>
+  <h2 data-i18n="expTitle">Exportar distribución</h2>
+  <p data-i18n="expIntro">Copia este texto y compártelo por correo o chat. Quien lo reciba lo pega en «Importar» y ve el mismo apartamento con sus objetos.</p>
+  <label for="vname" data-i18n="vname">Nombre de la variación</label>
+  <input type="text" id="vname" data-i18n-ph="vnamePh" placeholder="Por ejemplo: cama contra la ventana">
+  <label for="expTxt" data-i18n="json">Distribución (JSON)</label>
   <textarea id="expTxt" readonly></textarea>
   <p class="err" id="expMsg" role="status"></p>
   <div class="row">
-    <button id="bcopy" class="primary">Copiar</button>
-    <button id="bexpClose">Cerrar</button>
+    <button id="bcopy" class="primary" data-i18n="copy">Copiar</button>
+    <button id="bexpClose" data-i18n="close">Cerrar</button>
   </div>
 </dialog>
 <dialog id="dimp">
-  <h2>Importar distribución</h2>
-  <p>Pega el texto que te compartieron o carga un archivo .json.</p>
-  <label for="impTxt">Texto de la distribución</label>
+  <h2 data-i18n="impTitle">Importar distribución</h2>
+  <p data-i18n="impIntro">Pega el texto que te compartieron o carga un archivo .json.</p>
+  <label for="impTxt" data-i18n="impTxt">Texto de la distribución</label>
   <textarea id="impTxt" placeholder='{"tipo":"vermia-apartamento", …}'></textarea>
-  <label for="impFile">O desde un archivo</label>
+  <label for="impFile" data-i18n="impFile">O desde un archivo</label>
   <input type="file" id="impFile" accept=".json,.txt,application/json,text/plain">
   <p class="err" id="impMsg" role="alert"></p>
   <div class="row">
-    <button id="bapply" class="primary">Aplicar</button>
-    <button id="breset">Volver al apartamento vacío</button>
-    <button id="bimpClose">Cancelar</button>
+    <button id="bapply" class="primary" data-i18n="apply">Aplicar</button>
+    <button id="breset" data-i18n="reset">Volver al apartamento vacío</button>
+    <button id="bimpClose" data-i18n="cancel">Cancelar</button>
   </div>
 </dialog>
 
@@ -194,15 +212,112 @@ dialog input[type=file]{font-size:14px;color:var(--soft)}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 {
+// ---------- Idioma: diccionario propio, español e inglés ----------
+const LANGS=['es','en'], LANGKEY='trasteo-lang';
+const TX={
+  title:['Trasteo · modelo 3D','Trasteo · 3D model'],
+  load:['Cargando el modelo…','Loading the model…'],
+  lang:['Idioma','Language'],
+  plan:['Planta','Plan'],
+  newObj:['Nuevo objeto','New object'],
+  rooms:['Cuartos','Rooms'],
+  export:['Exportar','Export'],
+  import:['Importar','Import'],
+  minimize:['Minimizar','Minimize'],
+  showPanel:['Mostrar panel','Show panel'],
+  undo:['Deshacer','Undo'],
+  rotate:['Girar 90°','Rotate 90°'],
+  delete:['Borrar','Delete'],
+  moveTo:['Mover a','Move to'],
+  objects:['Objetos ({n})','Objects ({n})'],
+  empty:['Todavía no hay objetos. Usa «Nuevo objeto» para crear uno con sus medidas.','No objects yet. Use “New object” to create one with its measurements.'],
+  hint:['Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista; rueda o pellizca para acercar. Medidas de ejemplo.','Tap an object to select it and drag it within its room (5 cm steps), or use the arrow keys; R rotates and Delete removes it. Drag the background to turn the view; scroll or pinch to zoom. Example measurements.'],
+  newIntro:['Mídelo como una caja: ancho, fondo y alto en metros.','Measure it as a box: width, depth and height in metres.'],
+  name:['Nombre','Name'],
+  namePh:['Por ejemplo: sofá, mesa, cama','For example: sofa, table, bed'],
+  width:['Ancho (m)','Width (m)'],
+  depth:['Fondo (m)','Depth (m)'],
+  height:['Alto (m)','Height (m)'],
+  room:['Cuarto','Room'],
+  color:['Color','Colour'],
+  create:['Crear','Create'],
+  cancel:['Cancelar','Cancel'],
+  roomsIntro:['Cambia el nombre de cada cuarto. Las medidas son el espacio libre entre muros.','Rename each room. Sizes are the clear space between walls.'],
+  roomN:['Cuarto {n}','Room {n}'],
+  done:['Listo','Done'],
+  expTitle:['Exportar distribución','Export layout'],
+  expIntro:['Copia este texto y compártelo por correo o chat. Quien lo reciba lo pega en «Importar» y ve el mismo apartamento con sus objetos.','Copy this text and share it by email or chat. Whoever receives it pastes it into “Import” and sees the same apartment with its objects.'],
+  vname:['Nombre de la variación','Variation name'],
+  vnamePh:['Por ejemplo: cama contra la ventana','For example: bed against the window'],
+  json:['Distribución (JSON)','Layout (JSON)'],
+  copy:['Copiar','Copy'],
+  close:['Cerrar','Close'],
+  copied:['Copiado. Ya lo puedes pegar en un correo o chat.','Copied. You can now paste it into an email or chat.'],
+  copyFail:['No pude copiar automáticamente: el texto quedó seleccionado, cópialo con Ctrl+C o mantén presionado.','I couldn’t copy it automatically: the text is selected, so copy it with Ctrl+C or a long press.'],
+  impTitle:['Importar distribución','Import layout'],
+  impIntro:['Pega el texto que te compartieron o carga un archivo .json.','Paste the text you were sent or load a .json file.'],
+  impTxt:['Texto de la distribución','Layout text'],
+  impFile:['O desde un archivo','Or from a file'],
+  apply:['Aplicar','Apply'],
+  reset:['Volver al apartamento vacío','Back to the empty apartment'],
+  sub:['Apartamento de {w} × {d} m: {rooms}. Muros a {c} m (un tercio de {h} m).','{w} × {d} m apartment: {rooms}. Walls shown at {c} m (a third of {h} m).'],
+  variation:['Variación: {v}','Variation: {v}'],
+  and:[' y ',' and '],
+  turn:['giro {r}°','rotated {r}°'],
+  walls:['A los muros: izq. {l} m · der. {r} m · fondo {b} m · frente {f} m','To the walls: left {l} m · right {r} m · back {b} m · front {f} m'],
+  warn:['Ojo: {list}.','Careful: {list}.'],
+  wBig:['es más grande que {room}','is larger than {room}'],
+  wDoorMain:['choca con el barrido de la puerta principal','hits the swing of the main door'],
+  wDoorRoom:['choca con el barrido de la puerta de {room}','hits the swing of the door to {room}'],
+  wSpace:['ocupa el espacio marcado para {name}','takes the space marked for {name}'],
+  wCross:['se cruza con {name}','overlaps {name}'],
+  hasWarn:['Tiene avisos','Has warnings'],
+  deleted:['Borraste «{name}».','You deleted “{name}”.'],
+  eMax:['Ya hay {n} objetos; borra alguno para crear otro.','There are already {n} objects; delete one to create another.'],
+  eW:['Escribe el ancho en metros, entre 0.05 y 10.','Enter the width in metres, between 0.05 and 10.'],
+  eD:['Escribe el fondo en metros, entre 0.05 y 10.','Enter the depth in metres, between 0.05 and 10.'],
+  eH:['Escribe el alto en metros, entre 0.05 y 3.','Enter the height in metres, between 0.05 and 3.'],
+  eRoom:['Elige el cuarto donde va el objeto.','Choose the room for the object.'],
+  eFit:['No cabe en {room}: el espacio libre es de {w} × {d} m.','It doesn’t fit in {room}: the clear space is {w} × {d} m.'],
+  objN:['Objeto {n}','Object {n}'],
+  eBigFile:['El archivo es demasiado grande para una distribución.','The file is too large for a layout.'],
+  eJson:['El texto no es un JSON válido. Revisa que lo hayas copiado completo.','The text isn’t valid JSON. Check that you copied all of it.'],
+  eNoLayout:['El texto no tiene una distribución.','The text has no layout in it.'],
+  eRoomDims:['El cuarto no tiene medidas válidas.','The room has no valid measurements.'],
+  eNoRooms:['No encontré los cuartos del apartamento ("apto.rooms").','I couldn’t find the apartment’s rooms ("apto.rooms").'],
+  eNoItems:['No encontré la lista de objetos ("items").','I couldn’t find the list of objects ("items").'],
+  eRoomN:['El cuarto {n} no tiene medidas válidas.','Room {n} has no valid measurements.'],
+  eItemN:['El objeto {n} no tiene medidas válidas.','Object {n} has no valid measurements.'],
+  fixedN:['Fijo','Fixed'],
+  'room.alcoba':['Alcoba','Bedroom'],
+  'room.cocina':['Cocina','Kitchen'],
+  'room.sala':['Sala-comedor','Living-dining room'],
+  'room.cuarto':['Cuarto','Room'],
+  'fixed.meson':['Mesón','Counter'],
+  'fixed.nevera':['Nevera','Fridge'],
+  // Con artículo, para usarlos dentro de una frase
+  'the.room.alcoba':['la alcoba','the bedroom'],
+  'the.room.cocina':['la cocina','the kitchen'],
+  'the.room.sala':['la sala-comedor','the living-dining room'],
+  'the.room.cuarto':['el cuarto','the room'],
+  'the.fixed.meson':['el mesón','the counter'],
+  'the.fixed.nevera':['la nevera','the fridge']
+};
+let lang='es';
+try{const s=localStorage.getItem(LANGKEY);if(LANGS.includes(s))lang=s;}catch{}
+const hasKey=k=>Object.prototype.hasOwnProperty.call(TX,k);
+function T(k,v={}){const row=hasKey(k)?TX[k]:null;const s=row?(row[LANGS.indexOf(lang)]??row[0]):k;return s.replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');}
+
 // Medidas en metros. Plano del apartamento: x hacia la derecha, z hacia el frente (pared de la puerta principal).
 // Los cuartos se definen entre ejes de muros; el espacio libre queda medio muro hacia adentro.
 // Puertas: axis 'h' = en un muro horizontal (z=c), 'v' = en un muro vertical (x=c); a = inicio del vano a lo largo del muro.
+// auto:true = nombre por defecto, se traduce con el idioma; al renombrarlo deja de traducirse.
 const DEF={
   h:2.4,t:0.1,
   rooms:[
-    {id:'alcoba',name:'Alcoba',x:0,z:0,w:3.2,d:3.4},
-    {id:'cocina',name:'Cocina',x:0,z:3.4,w:3.2,d:2.6},
-    {id:'sala',name:'Sala-comedor',x:3.2,z:0,w:4.8,d:6}
+    {id:'alcoba',name:'Alcoba',auto:true,x:0,z:0,w:3.2,d:3.4},
+    {id:'cocina',name:'Cocina',auto:true,x:0,z:3.4,w:3.2,d:2.6},
+    {id:'sala',name:'Sala-comedor',auto:true,x:3.2,z:0,w:4.8,d:6}
   ],
   doors:[
     {id:'principal',axis:'h',c:6,a:6.4,w:0.9,hinge:'end',into:'sala',main:true},
@@ -210,8 +325,8 @@ const DEF={
     {id:'d-cocina',axis:'v',c:3.2,a:3.7,w:0.8,hinge:'start',into:'cocina'}
   ],
   fixed:[
-    {id:'meson',name:'Mesón',kind:'box',room:'cocina',x:1.95,z:5.65,w:2.4,d:0.6,h:0.9},
-    {id:'nevera',name:'Nevera',kind:'floor',room:'cocina',x:0.4,z:5.6,w:0.7,d:0.7,h:0}
+    {id:'meson',name:'Mesón',auto:true,kind:'box',room:'cocina',x:1.95,z:5.65,w:2.4,d:0.6,h:0.9},
+    {id:'nevera',name:'Nevera',auto:true,kind:'floor',room:'cocina',x:0.4,z:5.6,w:0.7,d:0.7,h:0}
   ],
   items:[]
 };
@@ -227,7 +342,14 @@ const fmt=n=>(Math.round(n*100)/100).toFixed(2);
 const clamp=(v,a,b)=>a>b?(a+b)/2:Math.min(Math.max(v,a),b);
 const near=(a,b)=>Math.abs(a-b)<1e-6;
 const roomById=id=>L.rooms.find(r=>r.id===id);
-const roomName=id=>roomById(id)?.name??'—';
+const isAuto=(o,pre)=>o.auto===true&&hasKey(pre+o.id);
+const rn=r=>isAuto(r,'room.')?T('room.'+r.id):r.name;
+const fn=f=>isAuto(f,'fixed.')?T('fixed.'+f.id):f.name;
+const roomName=id=>{const r=roomById(id);return r?rn(r):'—';};
+// Dentro de una frase, los nombres por defecto van en minúscula ("the kitchen door", "alcoba y cocina")
+const inText=r=>isAuto(r,'room.')?rn(r).toLowerCase():r.name;
+const theRoom=r=>!r?'—':isAuto(r,'room.')&&hasKey('the.room.'+r.id)?T('the.room.'+r.id):r.name;
+const theFixed=f=>isAuto(f,'fixed.')&&hasKey('the.fixed.'+f.id)?T('the.fixed.'+f.id):f.name;
 function inner(r){const h=L.t/2;return{x0:r.x+h,x1:r.x+r.w-h,z0:r.z+h,z1:r.z+r.d-h};}
 function innerSize(r){const c=inner(r);return[c.x1-c.x0,c.z1-c.z0];}
 function bounds(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const r of L.rooms){x0=Math.min(x0,r.x);x1=Math.max(x1,r.x+r.w);z0=Math.min(z0,r.z);z1=Math.max(z1,r.z+r.d);}return{x0,x1,z0,z1,w:x1-x0,d:z1-z0,cx:(x0+x1)/2,cz:(z0+z1)/2};}
@@ -278,7 +400,7 @@ function doorGeo(d){
   if(d.axis==='h'){const s=(r?r.z+r.d/2:d.c-1)>d.c?1:-1;return{hx:along,hz:d.c+s*L.t/2,ua:[dir,0],up:[0,s]};}
   const s=(r?r.x+r.w/2:d.c-1)>d.c?1:-1;return{hx:d.c+s*L.t/2,hz:along,ua:[0,dir],up:[s,0]};
 }
-function doorLabel(d){return d.main?'la puerta principal':`la puerta de ${roomName(d.into)}`;}
+function doorWarn(d){if(d.main)return T('wDoorMain');const r=roomById(d.into);return T('wDoorRoom',{room:theRoom(r)});}
 function hitsDoor(it,d){
   const g=doorGeo(d),r=rect(it),xs=[r.x0-g.hx,r.x1-g.hx],zs=[r.z0-g.hz,r.z1-g.hz];
   const mm=a=>[Math.min(...a),Math.max(...a)];
@@ -352,7 +474,7 @@ function build(){
   BB=bounds();
   world.position.set(-BB.cx,0,-BB.cz);
   const {h,t}=L, cut=h/3;
-  // Piso y cuadrícula de 50 cm por cuarto
+  // Piso por cuarto y cuadrícula de 50 cm sobre el apartamento
   for(const r of L.rooms){
     const fl=new THREE.Mesh(new THREE.PlaneGeometry(r.w,r.d),floorMat);
     fl.rotation.x=-Math.PI/2;fl.position.set(r.x+r.w/2,0,r.z+r.d/2);fl.receiveShadow=true;world.add(fl);
@@ -386,7 +508,7 @@ function build(){
   // Nombre y medidas de cada cuarto en el piso
   for(const r of L.rooms){
     const [cw,cd]=innerSize(r),lw=Math.min(cw*0.85,2.8),lhh=lw*0.32;
-    const lab=flat(lw,lhh,twoLines(r.name,`${fmt(cw)} × ${fmt(cd)} m`,'#2e7d36','#5b6b5c'));
+    const lab=flat(lw,lhh,twoLines(rn(r),`${fmt(cw)} × ${fmt(cd)} m`,'#2e7d36','#5b6b5c'));
     lab.position.set(r.x+r.w/2,0.003,r.z+r.d/2);world.add(lab);
   }
   // Elementos fijos: mesón y espacio para la nevera
@@ -395,7 +517,7 @@ function build(){
       const pl=flat(f.w,f.d,(g,W,H)=>{
         g.fillStyle='rgba(185,194,184,.55)';g.fillRect(0,0,W,H);
         g.strokeStyle='#5b6b5c';g.lineWidth=Math.max(2,W*0.02);g.setLineDash([W*0.06,W*0.04]);g.strokeRect(g.lineWidth,g.lineWidth,W-2*g.lineWidth,H-2*g.lineWidth);
-        twoLines(f.name,`${fmt(f.w)} × ${fmt(f.d)}`,'#1d2a1e','#5b6b5c')(g,W,H);
+        twoLines(fn(f),`${fmt(f.w)} × ${fmt(f.d)}`,'#1d2a1e','#5b6b5c')(g,W,H);
       });
       pl.position.set(f.x,0.005,f.z);world.add(pl);
     }else{
@@ -403,7 +525,7 @@ function build(){
       m.position.set(f.x,f.h/2,f.z);m.castShadow=m.receiveShadow=true;
       m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x5b6b5c})));
       m.children[0].material.userData.own=true;
-      const lab=flat(f.w*0.96,f.d*0.96,twoLines(f.name,`${fmt(f.w)} × ${fmt(f.d)} × ${fmt(f.h)} m`,'#1d2a1e','#3d4a3e'));
+      const lab=flat(f.w*0.96,f.d*0.96,twoLines(fn(f),`${fmt(f.w)} × ${fmt(f.d)} × ${fmt(f.h)} m`,'#1d2a1e','#3d4a3e'));
       lab.position.y=f.h/2+0.002;m.add(lab);world.add(m);
     }
   }
@@ -429,10 +551,10 @@ function warnings(){
   const out={};
   for(const it of L.items){
     const w=[];
-    if(!fits(it))w.push(`es más grande que ${roomName(it.room)}`);
-    for(const d of L.doors)if(hitsDoor(it,d))w.push(`choca con el barrido de ${doorLabel(d)}`);
-    for(const f of L.fixed)if(overlaps(it,f))w.push(f.kind==='floor'?`ocupa el espacio marcado para ${f.name}`:`se cruza con ${f.name}`);
-    for(const o of L.items)if(o!==it&&overlaps(it,o))w.push(`se cruza con ${o.name}`);
+    if(!fits(it))w.push(T('wBig',{room:theRoom(roomById(it.room))}));
+    for(const d of L.doors)if(hitsDoor(it,d))w.push(doorWarn(d));
+    for(const f of L.fixed)if(overlaps(it,f))w.push(f.kind==='floor'?T('wSpace',{name:theFixed(f)}):T('wCross',{name:theFixed(f)}));
+    for(const o of L.items)if(o!==it&&overlaps(it,o))w.push(T('wCross',{name:o.name}));
     out[it.id]=w;
   }
   return out;
@@ -450,34 +572,34 @@ function refresh(full){
   $('sel').hidden=!it;
   if(it){
     const r=rect(it),rm=roomById(it.room),c=rm?inner(rm):{x0:r.x0,x1:r.x1,z0:r.z0,z1:r.z1};
-    $('selname').innerHTML=`<b>${esc(it.name)}</b> · ${esc(roomName(it.room))} · ${fmt(it.w)} × ${fmt(it.d)} × ${fmt(it.h)} m · giro ${it.rot}°`;
-    $('selpos').textContent=`A los muros: izq. ${fmt(r.x0-c.x0)} m · der. ${fmt(c.x1-r.x1)} m · fondo ${fmt(r.z0-c.z0)} m · frente ${fmt(c.z1-r.z1)} m`;
+    $('selname').innerHTML=`<b>${esc(it.name)}</b> · ${esc(roomName(it.room))} · ${fmt(it.w)} × ${fmt(it.d)} × ${fmt(it.h)} m · ${esc(T('turn',{r:it.rot}))}`;
+    $('selpos').textContent=T('walls',{l:fmt(r.x0-c.x0),r:fmt(c.x1-r.x1),b:fmt(r.z0-c.z0),f:fmt(c.z1-r.z1)});
     const ws=warn[it.id];
     $('selwarn').hidden=!ws.length;
-    $('selwarn').textContent=ws.length?'Ojo: '+ws.join(' y ')+'.':'';
+    $('selwarn').textContent=ws.length?T('warn',{list:ws.join(T('and'))}):'';
   }
   if(full){
-    if(it)$('selroom').innerHTML=L.rooms.map(r=>`<option value="${esc(r.id)}"${r.id===it.room?' selected':''}>${esc(r.name)}</option>`).join('');
-    $('listHead').textContent=`Objetos (${L.items.length})`;
+    if(it)$('selroom').innerHTML=L.rooms.map(r=>`<option value="${esc(r.id)}"${r.id===it.room?' selected':''}>${esc(rn(r))}</option>`).join('');
+    $('listHead').textContent=T('objects',{n:L.items.length});
     $('empty').hidden=L.items.length>0;
     const parts=[];
     for(const r of L.rooms){
       const its=L.items.filter(i=>i.room===r.id);if(!its.length)continue;
-      parts.push(`<li class="grp">${esc(r.name)}</li>`);
-      for(const i of its)parts.push(`<li><button data-id="${esc(i.id)}" aria-current="${i.id===selId}"><span class="sw" style="background:${esc(i.color)}"></span><span><b>${esc(i.name)}</b> ${fmt(i.w)} × ${fmt(i.d)} × ${fmt(i.h)} m</span>${warn[i.id].length?'<span class="w" title="Tiene avisos">!</span>':''}</button></li>`);
+      parts.push(`<li class="grp">${esc(rn(r))}</li>`);
+      for(const i of its)parts.push(`<li><button data-id="${esc(i.id)}" aria-current="${i.id===selId}"><span class="sw" style="background:${esc(i.color)}"></span><span><b>${esc(i.name)}</b> ${fmt(i.w)} × ${fmt(i.d)} × ${fmt(i.h)} m</span>${warn[i.id].length?`<span class="w" title="${esc(T('hasWarn'))}">!</span>`:''}</button></li>`);
     }
     $('list').innerHTML=parts.join('');
     $('undo').hidden=!undo;
-    if(undo)$('undoTxt').textContent=`Borraste «${undo.item.name}».`;
+    if(undo)$('undoTxt').textContent=T('deleted',{name:undo.item.name});
     sub();
   }
   save();
 }
 
 function sub(){
-  const names=L.rooms.map(r=>r.name.toLowerCase());
-  const list=names.length>1?names.slice(0,-1).join(', ')+' y '+names[names.length-1]:names[0]||'';
-  $('sub').innerHTML=`Apartamento de ${fmt(BB.w)} × ${fmt(BB.d)} m: ${esc(list)}. Muros a ${fmt(L.h/3)} m (un tercio de ${fmt(L.h)} m).`+(vname?` <span id="vtag">Variación: ${esc(vname)}</span>`:'');
+  const names=L.rooms.map(inText);
+  const list=names.length>1?names.slice(0,-1).join(', ')+T('and')+names[names.length-1]:names[0]||'';
+  $('sub').innerHTML=esc(T('sub',{w:fmt(BB.w),d:fmt(BB.d),rooms:list,c:fmt(L.h/3),h:fmt(L.h)}))+(vname?` <span id="vtag">${esc(T('variation',{v:vname}))}</span>`:'');
 }
 
 // ---------- Selección y arrastre ----------
@@ -491,7 +613,7 @@ box.addEventListener('pointerdown',e=>{
   if(!h)return;
   e.stopImmediatePropagation();e.preventDefault();
   const it=L.items.find(i=>i.id===h.object.userData.id);if(!it)return;
-  const changed=selId!==it.id;selId=it.id;undo=null;
+  selId=it.id;undo=null;
   const p=floorHit();if(p)drag={it,ox:it.x-p.x,oz:it.z-p.z,pid:e.pointerId};
   ctl.enabled=false;box.style.cursor='grabbing';
   refresh(true);
@@ -524,6 +646,7 @@ $('selroom').addEventListener('change',e=>{
 });
 $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;selId=b.dataset.id;undo=null;refresh(true);});
 addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('langOpts').hidden){setLangOpen(false);$('langTab').focus();return;}
   if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   const it=selItem();if(!it)return;
   const mv={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
@@ -532,16 +655,38 @@ addEventListener('keydown',e=>{
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del();}
 });
 
-$('tog').addEventListener('click',()=>{const a=$('panel'),m=a.classList.toggle('min');$('tog').textContent=m?'Mostrar panel':'Minimizar';$('tog').setAttribute('aria-expanded',!m);try{localStorage.setItem(KEY+'-panel',m?'1':'0')}catch{}});
-{let m=null;try{m=localStorage.getItem(KEY+'-panel')}catch{}if(m==='1'||(m===null&&innerWidth<=640))$('tog').click()}
+function setTog(){const m=$('panel').classList.contains('min');$('tog').textContent=m?T('showPanel'):T('minimize');$('tog').setAttribute('aria-expanded',!m);}
+$('tog').addEventListener('click',()=>{const m=$('panel').classList.toggle('min');setTog();try{localStorage.setItem(KEY+'-panel',m?'1':'0')}catch{}});
+{let m=null;try{m=localStorage.getItem(KEY+'-panel')}catch{}if(m==='1'||(m===null&&innerWidth<=640))$('panel').classList.add('min');setTog();}
 function showPanel(){if($('panel').classList.contains('min'))$('tog').click();}
+
+// ---------- Pestaña de idioma (se oculta y se muestra) ----------
+function setLangOpen(open){$('langOpts').hidden=!open;$('langTab').setAttribute('aria-expanded',open);$('langChev').textContent=open?'▴':'▾';}
+$('langTab').addEventListener('click',()=>setLangOpen($('langOpts').hidden));
+$('langOpts').addEventListener('click',e=>{const b=e.target.closest('button[data-lang]');if(!b)return;setLang(b.dataset.lang);setLangOpen(false);});
+addEventListener('pointerdown',e=>{if(!$('langOpts').hidden&&!e.target.closest('#langbar'))setLangOpen(false);},true);
+function applyStatic(){
+  document.documentElement.lang=lang;document.title=T('title');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=T(el.dataset.i18n);});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{el.placeholder=T(el.dataset.i18nPh);});
+  $('langCode').textContent=lang.toUpperCase();
+  document.querySelectorAll('#langOpts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+  setTog();
+}
+function setLang(l){
+  if(!LANGS.includes(l))return;
+  lang=l;try{localStorage.setItem(LANGKEY,l);}catch{}
+  applyStatic();
+  if(drooms.open)fillRooms();
+  build();
+}
 
 // ---------- Nuevo objeto ----------
 const dnew=$('dnew');
 const num=s=>{const v=parseFloat(String(s).trim().replace(',','.'));return isFinite(v)?v:NaN;};
 $('bnew').addEventListener('click',()=>{
   const cur=selItem();
-  $('nRoom').innerHTML=L.rooms.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+  $('nRoom').innerHTML=L.rooms.map(r=>`<option value="${esc(r.id)}">${esc(rn(r))}</option>`).join('');
   $('nRoom').value=cur?cur.room:(L.rooms.find(r=>r.id==='sala')||L.rooms[0]).id;
   $('nName').value='';$('nW').value='';$('nD').value='';$('nH').value='';
   $('nColor').value=PAL[L.items.length%PAL.length];$('newMsg').textContent='';
@@ -551,17 +696,17 @@ $('bnewClose').addEventListener('click',()=>dnew.close());
 $('fnew').addEventListener('submit',e=>{
   e.preventDefault();
   const msg=$('newMsg'),w=num($('nW').value),d=num($('nD').value),h=num($('nH').value),r=roomById($('nRoom').value);
-  if(L.items.length>=MAXITEMS){msg.textContent=`Ya hay ${MAXITEMS} objetos; borra alguno para crear otro.`;return;}
-  if(!(w>=0.05&&w<=10)){msg.textContent='Escribe el ancho en metros, entre 0.05 y 10.';$('nW').focus();return;}
-  if(!(d>=0.05&&d<=10)){msg.textContent='Escribe el fondo en metros, entre 0.05 y 10.';$('nD').focus();return;}
-  if(!(h>=0.05&&h<=3)){msg.textContent='Escribe el alto en metros, entre 0.05 y 3.';$('nH').focus();return;}
-  if(!r){msg.textContent='Elige el cuarto donde va el objeto.';return;}
+  if(L.items.length>=MAXITEMS){msg.textContent=T('eMax',{n:MAXITEMS});return;}
+  if(!(w>=0.05&&w<=10)){msg.textContent=T('eW');$('nW').focus();return;}
+  if(!(d>=0.05&&d<=10)){msg.textContent=T('eD');$('nD').focus();return;}
+  if(!(h>=0.05&&h<=3)){msg.textContent=T('eH');$('nH').focus();return;}
+  if(!r){msg.textContent=T('eRoom');return;}
   const [cw,cd]=innerSize(r);
   let rot;
   if(w<=cw+1e-6&&d<=cd+1e-6)rot=0;
   else if(d<=cw+1e-6&&w<=cd+1e-6)rot=90;
-  else{msg.textContent=`No cabe en ${r.name}: el espacio libre es de ${fmt(cw)} × ${fmt(cd)} m.`;return;}
-  const name=$('nName').value.trim().slice(0,60)||`Objeto ${L.items.length+1}`;
+  else{msg.textContent=T('eFit',{room:theRoom(r),w:fmt(cw),d:fmt(cd)});return;}
+  const name=$('nName').value.trim().slice(0,60)||T('objN',{n:L.items.length+1});
   const c=inner(r);
   const it={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,w,d,h,room:r.id,x:(c.x0+c.x1)/2,z:(c.z0+c.z1)/2,rot,color:/^#[0-9a-f]{6}$/i.test($('nColor').value)?$('nColor').value:PAL[0]};
   clampItem(it);L.items.push(it);selId=it.id;undo=null;
@@ -570,12 +715,12 @@ $('fnew').addEventListener('submit',e=>{
 
 // ---------- Cuartos ----------
 const drooms=$('drooms');
-$('brooms').addEventListener('click',()=>{
-  $('roomFields').innerHTML=L.rooms.map((r,i)=>{const [cw,cd]=innerSize(r);return `<label class="rname" for="rn${i}">Cuarto ${i+1} <small>· ${fmt(cw)} × ${fmt(cd)} m</small></label><input type="text" id="rn${i}" data-room="${esc(r.id)}" maxlength="40" value="${esc(r.name)}" autocomplete="off">`;}).join('');
-  drooms.showModal();
-});
-$('roomFields').addEventListener('input',e=>{const r=roomById(e.target.dataset.room);if(!r)return;const v=e.target.value.trim();if(v){r.name=v.slice(0,40);build();}});
-$('roomFields').addEventListener('change',e=>{const r=roomById(e.target.dataset.room);if(r&&!e.target.value.trim())e.target.value=r.name;});
+function fillRooms(){
+  $('roomFields').innerHTML=L.rooms.map((r,i)=>{const [cw,cd]=innerSize(r);return `<label class="rname" for="rn${i}">${esc(T('roomN',{n:i+1}))} <small>· ${fmt(cw)} × ${fmt(cd)} m</small></label><input type="text" id="rn${i}" data-room="${esc(r.id)}" maxlength="40" value="${esc(rn(r))}" autocomplete="off">`;}).join('');
+}
+$('brooms').addEventListener('click',()=>{fillRooms();drooms.showModal();});
+$('roomFields').addEventListener('input',e=>{const r=roomById(e.target.dataset.room);if(!r)return;const v=e.target.value.trim();if(v&&v!==rn(r)){r.name=v.slice(0,40);r.auto=false;build();}});
+$('roomFields').addEventListener('change',e=>{const r=roomById(e.target.dataset.room);if(r&&!e.target.value.trim())e.target.value=rn(r);});
 $('broomsClose').addEventListener('click',()=>drooms.close());
 
 // ---------- Vistas ----------
@@ -598,48 +743,54 @@ function placeCamera(){
 
 // ---------- Exportar / importar ----------
 function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;}
-function exportText(){return JSON.stringify({tipo:'vermia-apartamento',version:2,nombre:vname,fecha:today(),apto:{h:L.h,t:L.t,rooms:L.rooms,doors:L.doors,fixed:L.fixed},items:L.items},null,2);}
+function exportText(){
+  const rooms=L.rooms.map(r=>({...r,name:rn(r)})),fixed=L.fixed.map(f=>({...f,name:fn(f)}));
+  return JSON.stringify({tipo:'vermia-apartamento',version:2,nombre:vname,fecha:today(),apto:{h:L.h,t:L.t,rooms,doors:L.doors,fixed},items:L.items},null,2);
+}
 const dexp=$('dexp'),dimp=$('dimp');
 $('bexp').addEventListener('click',()=>{$('vname').value=vname;$('expTxt').value=exportText();$('expMsg').textContent='';$('expMsg').className='err';dexp.showModal();});
 $('vname').addEventListener('input',e=>{vname=e.target.value.slice(0,80);$('expTxt').value=exportText();sub();save();});
 $('bcopy').addEventListener('click',async()=>{
   const ta=$('expTxt'),m=$('expMsg');
-  try{await navigator.clipboard.writeText(ta.value);m.className='err ok';m.textContent='Copiado. Ya lo puedes pegar en un correo o chat.';}
-  catch{ta.focus();ta.select();m.className='err';m.textContent='No pude copiar automáticamente: el texto quedó seleccionado, cópialo con Ctrl+C o mantén presionado.';}
+  try{await navigator.clipboard.writeText(ta.value);m.className='err ok';m.textContent=T('copied');}
+  catch{ta.focus();ta.select();m.className='err';m.textContent=T('copyFail');}
 });
 $('bexpClose').addEventListener('click',()=>dexp.close());
 
 const isNum=(v,a,b)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b;
 const str=(v,n,d)=>typeof v==='string'&&v.trim()?v.trim().slice(0,n):d;
 function parseLayout(txt){
-  let o;try{o=typeof txt==='string'?JSON.parse(txt):txt;}catch{throw new Error('El texto no es un JSON válido. Revisa que lo hayas copiado completo.');}
-  if(!o||typeof o!=='object')throw new Error('El texto no tiene una distribución.');
+  let o;try{o=typeof txt==='string'?JSON.parse(txt):txt;}catch{throw new Error(T('eJson'));}
+  if(!o||typeof o!=='object')throw new Error(T('eNoLayout'));
   let ap=o.apto, rawItems=o.items;
   // Formato anterior de un solo cuarto: se convierte en un apartamento de un cuarto
   if(!ap&&o.room&&Array.isArray(o.items)){
-    const r=o.room;if(!isNum(r.w,1,30)||!isNum(r.d,1,30))throw new Error('El cuarto no tiene medidas válidas.');
+    const r=o.room;if(!isNum(r.w,1,30)||!isNum(r.d,1,30))throw new Error(T('eRoomDims'));
     const dr=o.door||{};
-    ap={h:isNum(r.h,1.5,6)?r.h:2.4,t:0.1,rooms:[{id:'cuarto',name:'Cuarto',x:0,z:0,w:r.w,d:r.d}],
+    ap={h:isNum(r.h,1.5,6)?r.h:2.4,t:0.1,rooms:[{id:'cuarto',name:'Cuarto',auto:true,x:0,z:0,w:r.w,d:r.d}],
       doors:isNum(dr.w,0.4,3)&&isNum(dr.x0,-r.w/2,r.w/2)?[{id:'principal',axis:'h',c:r.d,a:dr.x0+r.w/2,w:dr.w,hinge:'start',into:'cuarto',main:true}]:[],fixed:[]};
     rawItems=o.items.map(it=>({...it,room:'cuarto',x:isNum(it?.x,-50,50)?it.x+r.w/2:undefined,z:isNum(it?.z,-50,50)?it.z+r.d/2:undefined}));
   }
-  if(!ap||!Array.isArray(ap.rooms)||!ap.rooms.length)throw new Error('No encontré los cuartos del apartamento ("apto.rooms").');
-  if(!Array.isArray(rawItems))throw new Error('No encontré la lista de objetos ("items").');
+  if(!ap||!Array.isArray(ap.rooms)||!ap.rooms.length)throw new Error(T('eNoRooms'));
+  if(!Array.isArray(rawItems))throw new Error(T('eNoItems'));
   const ids=new Set(),uid=(v,d)=>{let id=str(v,40,d);while(ids.has(id))id+='_';ids.add(id);return id;};
+  // auto: se respeta si viene marcado; si no viene (versiones anteriores), se deduce cuando el nombre es uno por defecto
+  const autoOf=(o,id,pre)=>hasKey(pre+id)&&(o.auto===true||(o.auto===undefined&&TX[pre+id].includes(o.name)));
   const rooms=ap.rooms.slice(0,20).map((r,i)=>{
-    if(!r||!isNum(r.x,-100,100)||!isNum(r.z,-100,100)||!isNum(r.w,0.5,40)||!isNum(r.d,0.5,40))throw new Error(`El cuarto ${i+1} no tiene medidas válidas.`);
-    return{id:uid(r.id,'c'+i),name:str(r.name,40,'Cuarto '+(i+1)),x:r.x,z:r.z,w:r.w,d:r.d};
+    if(!r||!isNum(r.x,-100,100)||!isNum(r.z,-100,100)||!isNum(r.w,0.5,40)||!isNum(r.d,0.5,40))throw new Error(T('eRoomN',{n:i+1}));
+    const id=uid(r.id,'c'+i);
+    return{id,name:str(r.name,40,T('roomN',{n:i+1})),auto:autoOf(r,id,'room.'),x:r.x,z:r.z,w:r.w,d:r.d};
   });
   const rid=new Set(rooms.map(r=>r.id));
   const h=isNum(ap.h,1.5,6)?ap.h:2.4, t=isNum(ap.t,0.02,0.5)?ap.t:0.1;
   const doors=(Array.isArray(ap.doors)?ap.doors:[]).slice(0,30).filter(d=>d&&(d.axis==='h'||d.axis==='v')&&isNum(d.c,-100,100)&&isNum(d.a,-100,100)&&isNum(d.w,0.4,3)&&rid.has(d.into))
     .map((d,i)=>({id:uid(d.id,'p'+i),axis:d.axis,c:d.c,a:d.a,w:d.w,hinge:d.hinge==='end'?'end':'start',into:d.into,...(d.main?{main:true}:{})}));
   const fixed=(Array.isArray(ap.fixed)?ap.fixed:[]).slice(0,20).filter(f=>f&&(f.kind==='box'||f.kind==='floor')&&rid.has(f.room)&&isNum(f.x,-100,100)&&isNum(f.z,-100,100)&&isNum(f.w,0.05,10)&&isNum(f.d,0.05,10))
-    .map((f,i)=>({id:uid(f.id,'f'+i),name:str(f.name,40,'Fijo'),kind:f.kind,room:f.room,x:f.x,z:f.z,w:f.w,d:f.d,h:f.kind==='box'&&isNum(f.h,0.05,3)?f.h:0}));
+    .map((f,i)=>{const id=uid(f.id,'f'+i);return{id,name:str(f.name,40,T('fixedN')),auto:autoOf(f,id,'fixed.'),kind:f.kind,room:f.room,x:f.x,z:f.z,w:f.w,d:f.d,h:f.kind==='box'&&isNum(f.h,0.05,3)?f.h:0};});
   const items=rawItems.slice(0,MAXITEMS).map((it,i)=>{
-    if(!it||!isNum(it.w,.05,10)||!isNum(it.d,.05,10)||!isNum(it.h,.05,5))throw new Error(`El objeto ${i+1} no tiene medidas válidas.`);
+    if(!it||!isNum(it.w,.05,10)||!isNum(it.d,.05,10)||!isNum(it.h,.05,5))throw new Error(T('eItemN',{n:i+1}));
     const room=rid.has(it.room)?it.room:rooms[0].id,r=rooms.find(q=>q.id===room);
-    return{id:uid(it.id,'o'+i),name:str(it.name,60,'Objeto '+(i+1)),w:it.w,d:it.d,h:it.h,room,
+    return{id:uid(it.id,'o'+i),name:str(it.name,60,T('objN',{n:i+1})),w:it.w,d:it.d,h:it.h,room,
       x:isNum(it.x,-100,100)?it.x:r.x+r.w/2,z:isNum(it.z,-100,100)?it.z:r.z+r.d/2,
       rot:[0,90,180,270].includes(it.rot)?it.rot:0,
       color:/^#[0-9a-f]{6}$/i.test(it.color)?it.color:PAL[i%PAL.length]};
@@ -647,7 +798,7 @@ function parseLayout(txt){
   return{name:str(o.nombre,80,''),L:{h,t,rooms,doors,fixed,items}};
 }
 $('bimp').addEventListener('click',()=>{$('impTxt').value='';$('impFile').value='';$('impMsg').textContent='';dimp.showModal();});
-$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(f.size>500000){$('impMsg').textContent='El archivo es demasiado grande para una distribución.';return;}$('impTxt').value=await f.text();$('impMsg').textContent='';});
+$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(f.size>500000){$('impMsg').textContent=T('eBigFile');return;}$('impTxt').value=await f.text();$('impMsg').textContent='';});
 $('bapply').addEventListener('click',()=>{
   try{const p=parseLayout($('impTxt').value);L=p.L;vname=p.name;selId=null;undo=null;build();placeCamera();dimp.close();}
   catch(err){$('impMsg').textContent=err.message;}
@@ -662,6 +813,7 @@ function start(data){
   let src=data&&data.L?data:null;
   if(!src){try{src=JSON.parse(localStorage.getItem(KEY)||'null');}catch{src=null;}}
   if(src&&src.L){try{const s=src.L,p=parseLayout({nombre:src.vname||'',apto:{h:s.h,t:s.t,rooms:s.rooms,doors:s.doors,fixed:s.fixed},items:s.items});L=p.L;vname=p.name;}catch{L=clone(DEF);}}
+  applyStatic();
   build();placeCamera();
   $('load').remove();
   document.fonts?.ready?.then(()=>build());
