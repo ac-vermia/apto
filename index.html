@@ -468,16 +468,23 @@ let meshes=[], BB=bounds();
 function fp(it){return it.rot%180===0?[it.w,it.d]:[it.d,it.w];}
 function rect(it){const [fw,fd]=fp(it);return{x0:it.x-fw/2,x1:it.x+fw/2,z0:it.z-fd/2,z1:it.z+fd/2};}
 function fits(it){const r=roomById(it.room);return !r||covered(rect(it),r.rects);}
+// Deja el objeto dentro de su cuarto. Un cuarto puede tener varios rectángulos (sala en L, habitaciones con quiebre):
+// vale cualquier posición en la que todo el objeto quede dentro de la unión de esos rectángulos.
 function clampItem(it){
   const r=roomById(it.room);if(!r)return;
   if(covered(rect(it),r.rects))return;
-  const [fw,fd]=fp(it);let best=null,bd=Infinity;
-  for(const q of r.rects){
-    const x=clamp(it.x,q[0]+fw/2,q[2]-fw/2),z=clamp(it.z,q[1]+fd/2,q[3]-fd/2);
-    const ok=covered(rect({...it,x,z}),r.rects),d=(x-it.x)**2+(z-it.z)**2+(ok?0:1e6);
-    if(d<bd){bd=d;best=[x,z];}
+  const [fw,fd]=fp(it),R=r.rects;
+  const boxes=[...R];
+  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++)boxes.push([Math.min(R[i][0],R[j][0]),Math.min(R[i][1],R[j][1]),Math.max(R[i][2],R[j][2]),Math.max(R[i][3],R[j][3])]);
+  if(R.length>2)boxes.push([Math.min(...R.map(q=>q[0])),Math.min(...R.map(q=>q[1])),Math.max(...R.map(q=>q[2])),Math.max(...R.map(q=>q[3]))]);
+  let best=null,bd=Infinity;
+  const tryPos=(x,z)=>{const d=(x-it.x)**2+(z-it.z)**2;if(d<bd&&covered(rect({...it,x,z}),R)){bd=d;best=[x,z];}};
+  for(const bx of boxes)for(const bz of boxes)tryPos(clamp(it.x,bx[0]+fw/2,bx[2]-fw/2),clamp(it.z,bz[1]+fd/2,bz[3]-fd/2));
+  if(!best){ // último recurso: buscar cerca, en pasos de 5 cm
+    for(let k=1;k<=40&&!best;k++)for(let i=-k;i<=k;i++)for(const j of (Math.abs(i)===k?[...Array(2*k+1).keys()].map(v=>v-k):[-k,k]))tryPos(it.x+i*0.05,it.z+j*0.05);
   }
-  if(best){it.x=Math.round(best[0]*1000)/1000;it.z=Math.round(best[1]*1000)/1000;}
+  if(!best){const q=biggest(r);best=[clamp(it.x,q[0]+fw/2,q[2]-fw/2),clamp(it.z,q[1]+fd/2,q[3]-fd/2)];}
+  it.x=Math.round(best[0]*1000)/1000;it.z=Math.round(best[1]*1000)/1000;
 }
 function overlaps(a,b){const p=rect(a),q=rect(b);return p.x0<q.x1-EPS&&q.x0<p.x1-EPS&&p.z0<q.z1-EPS&&q.z0<p.z1-EPS;}
 
