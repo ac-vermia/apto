@@ -880,9 +880,11 @@ const dexp=$('dexp'),dimp=$('dimp');
 $('bexp').addEventListener('click',()=>{$('vname').value=vname;$('expMsg').textContent='';$('expMsg').className='err';dexp.showModal();});
 $('vname').addEventListener('input',e=>{vname=e.target.value.slice(0,80);save();});
 function fileName(){const base=(vname||'distribucion').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50)||'distribucion';return `trasteo-${base}-${today()}.json`;}
-// Descarga el .json con un enlace temporal (funciona en Chrome de Android y de escritorio)
-$('bdl').addEventListener('click',()=>{
+// Descarga el .json: en la vista previa de Claude usa su permiso de descargas; en la web, un enlace temporal (Chrome de Android y de escritorio)
+let dlNs=null;try{window.claude?.use?.('downloads')?.then(n=>{dlNs=n;}).catch(()=>{});}catch{}
+$('bdl').addEventListener('click',async()=>{
   const m=$('expMsg');
+  if(dlNs){try{await dlNs.save({filename:fileName(),data:exportText()});m.className='err ok';m.textContent=T('downloaded');}catch{m.className='err';m.textContent=T('dlFail');}return;}
   try{
     const url=URL.createObjectURL(new Blob([exportText()],{type:'application/json'}));
     const a=document.createElement('a');a.href=url;a.download=fileName();a.rel='noopener';a.style.display='none';
