@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Trasteo · modelo 3D</title>
-<meta name="claude:search" content="Visor 3D de un apartamento pequeño con alcoba, cocina y sala-comedor, muros recortados a un tercio de su altura y puertas con su barrido de apertura en el piso. Cada cuarto tiene nombre y se puede renombrar. Se crean objetos como cajas con sus medidas y el cuarto donde van, se arrastran dentro del cuarto, se giran, se mueven a otro cuarto o se borran, con avisos de choque. La distribución se exporta e importa como JSON. Vista 3D y en planta, en español o inglés, como planificador de trasteo.">
+<meta name="claude:search" content="Visor 3D del apartamento de Andrés tomado de su esquema a mano: sala comedor con hall de entrada, cocina, zona de ropas, pasillo y tres habitaciones, con muros recortados a un tercio de su altura, puertas y puertas de clóset con su barrido en el piso y los baños marcados como zona sin uso. Se crean objetos como cajas con sus medidas y el cuarto donde van, se arrastran dentro del cuarto, se giran, se mueven a otro cuarto o se borran, con avisos de choque. Exporta e importa la distribución como JSON. Vista 3D y en planta, en español o inglés.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -142,7 +142,7 @@ try{if(localStorage.getItem('trasteo-lang')==='en'){document.documentElement.lan
   <h2 id="listHead">Objetos</h2>
   <p id="empty" data-i18n="empty">Todavía no hay objetos. Usa «Nuevo objeto» para crear uno con sus medidas.</p>
   <ul id="list"></ul>
-  <small id="hint" data-i18n="hint">Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista; rueda o pellizca para acercar. Medidas de ejemplo.</small>
+  <small id="hint" data-i18n="hint">Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista; rueda o pellizca para acercar.</small>
 </aside>
 
 <dialog id="dnew">
@@ -231,7 +231,7 @@ const TX={
   moveTo:['Mover a','Move to'],
   objects:['Objetos ({n})','Objects ({n})'],
   empty:['Todavía no hay objetos. Usa «Nuevo objeto» para crear uno con sus medidas.','No objects yet. Use “New object” to create one with its measurements.'],
-  hint:['Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista; rueda o pellizca para acercar. Medidas de ejemplo.','Tap an object to select it and drag it within its room (5 cm steps), or use the arrow keys; R rotates and Delete removes it. Drag the background to turn the view; scroll or pinch to zoom. Example measurements.'],
+  hint:['Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista; rueda o pellizca para acercar.','Tap an object to select it and drag it within its room (5 cm steps), or use the arrow keys; R rotates and Delete removes it. Drag the background to turn the view; scroll or pinch to zoom.'],
   newIntro:['Mídelo como una caja: ancho, fondo y alto en metros.','Measure it as a box: width, depth and height in metres.'],
   name:['Nombre','Name'],
   namePh:['Por ejemplo: sofá, mesa, cama','For example: sofa, table, bed'],
@@ -260,19 +260,19 @@ const TX={
   impFile:['O desde un archivo','Or from a file'],
   apply:['Aplicar','Apply'],
   reset:['Volver al apartamento vacío','Back to the empty apartment'],
-  sub:['Apartamento de {w} × {d} m: {rooms}. Muros a {c} m (un tercio de {h} m).','{w} × {d} m apartment: {rooms}. Walls shown at {c} m (a third of {h} m).'],
+  sub:['Apartamento con {rooms} ({a} m² libres). Muros a {c} m (un tercio de {h} m).','Apartment with {rooms} ({a} m² clear). Walls shown at {c} m (a third of {h} m).'],
   variation:['Variación: {v}','Variation: {v}'],
   and:[' y ',' and '],
   turn:['giro {r}°','rotated {r}°'],
   walls:['A los muros: izq. {l} m · der. {r} m · fondo {b} m · frente {f} m','To the walls: left {l} m · right {r} m · back {b} m · front {f} m'],
   warn:['Ojo: {list}.','Careful: {list}.'],
-  wBig:['es más grande que {room}','is larger than {room}'],
+  wBig:['no cabe en {room}','doesn’t fit in {room}'],
   wDoorMain:['choca con el barrido de la puerta principal','hits the swing of the main door'],
   wDoorRoom:['choca con el barrido de la puerta de {room}','hits the swing of the door to {room}'],
+  wDoorBath:['choca con el barrido de la puerta de un baño','hits the swing of a bathroom door'],
+  wCloset:['choca con la apertura de las puertas del clóset','hits the swing of the closet doors'],
   wSpace:['ocupa el espacio marcado para {name}','takes the space marked for {name}'],
   wCross:['se cruza con {name}','overlaps {name}'],
-  wCloset:['choca con la apertura de las puertas del clóset','hits the swing of the closet doors'],
-  closet:['Clóset','Closet'],
   hasWarn:['Tiene avisos','Has warnings'],
   deleted:['Borraste «{name}».','You deleted “{name}”.'],
   eMax:['Ya hay {n} objetos; borra alguno para crear otro.','There are already {n} objects; delete one to create another.'],
@@ -280,64 +280,109 @@ const TX={
   eD:['Escribe el fondo en metros, entre 0.05 y 10.','Enter the depth in metres, between 0.05 and 10.'],
   eH:['Escribe el alto en metros, entre 0.05 y 3.','Enter the height in metres, between 0.05 and 3.'],
   eRoom:['Elige el cuarto donde va el objeto.','Choose the room for the object.'],
-  eFit:['No cabe en {room}: el espacio libre es de {w} × {d} m.','It doesn’t fit in {room}: the clear space is {w} × {d} m.'],
+  eFit:['No cabe en {room}.','It doesn’t fit in {room}.'],
   objN:['Objeto {n}','Object {n}'],
   eBigFile:['El archivo es demasiado grande para una distribución.','The file is too large for a layout.'],
   eJson:['El texto no es un JSON válido. Revisa que lo hayas copiado completo.','The text isn’t valid JSON. Check that you copied all of it.'],
   eNoLayout:['El texto no tiene una distribución.','The text has no layout in it.'],
-  eRoomDims:['El cuarto no tiene medidas válidas.','The room has no valid measurements.'],
+  eOld:['Esta distribución es de una versión anterior de la página, con otro apartamento, y no se puede abrir en este plano.','This layout is from an earlier version of the page, with another apartment, and can’t be opened on this plan.'],
   eNoRooms:['No encontré los cuartos del apartamento ("apto.rooms").','I couldn’t find the apartment’s rooms ("apto.rooms").'],
   eNoItems:['No encontré la lista de objetos ("items").','I couldn’t find the list of objects ("items").'],
   eRoomN:['El cuarto {n} no tiene medidas válidas.','Room {n} has no valid measurements.'],
   eItemN:['El objeto {n} no tiene medidas válidas.','Object {n} has no valid measurements.'],
   fixedN:['Fijo','Fixed'],
-  'room.alcoba':['Alcoba','Bedroom'],
+  'room.sala':['Sala comedor','Living-dining room'],
   'room.cocina':['Cocina','Kitchen'],
-  'room.sala':['Sala-comedor','Living-dining room'],
-  'room.cuarto':['Cuarto','Room'],
-  'fixed.meson':['Mesón','Counter'],
-  'fixed.nevera':['Nevera','Fridge'],
+  'room.ropas':['Zona ropas','Laundry area'],
+  'room.pasillo':['Pasillo','Hallway'],
+  'room.hab1':['Hab 1','Bedroom 1'],
+  'room.hab2':['Hab 2','Bedroom 2'],
+  'room.hab3':['Hab 3','Bedroom 3'],
   // Con artículo, para usarlos dentro de una frase
-  'the.room.alcoba':['la alcoba','the bedroom'],
+  'the.room.sala':['la sala comedor','the living-dining room'],
   'the.room.cocina':['la cocina','the kitchen'],
-  'the.room.sala':['la sala-comedor','the living-dining room'],
-  'the.room.cuarto':['el cuarto','the room'],
-  'the.fixed.meson':['el mesón','the counter'],
-  'the.fixed.nevera':['la nevera','the fridge']
+  'the.room.ropas':['la zona de ropas','the laundry area'],
+  'the.room.pasillo':['el pasillo','the hallway'],
+  'the.room.hab1':['la habitación 1','bedroom 1'],
+  'the.room.hab2':['la habitación 2','bedroom 2'],
+  'the.room.hab3':['la habitación 3','bedroom 3']
 };
 let lang='es';
 try{const s=localStorage.getItem(LANGKEY);if(LANGS.includes(s))lang=s;}catch{}
 const hasKey=k=>Object.prototype.hasOwnProperty.call(TX,k);
 function T(k,v={}){const row=hasKey(k)?TX[k]:null;const s=row?(row[LANGS.indexOf(lang)]??row[0]):k;return s.replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');}
 
-// Medidas en metros. Plano del apartamento: x hacia la derecha, z hacia el frente (pared de la puerta principal).
-// Los cuartos se definen entre ejes de muros; el espacio libre queda medio muro hacia adentro.
-// Puertas: axis 'h' = en un muro horizontal (z=c), 'v' = en un muro vertical (x=c); a = inicio del vano a lo largo del muro.
-// auto:true = nombre por defecto, se traduce con el idioma; al renombrarlo deja de traducirse.
-function CLOSET(){return [0,1,2,3].map(i=>({id:'closet-'+(i+1),axis:'h',c:0,a:1.0+0.3*i,w:0.3,hinge:i%2?'end':'start',into:'alcoba',closet:true}));}
-const DEF={
-  ver:3,h:2.4,t:0.1,
+// ---------- Plano del apartamento ----------
+// Tomado del esquema a mano de Andrés (20 dic 2026). Medidas en cm, interiores; muros de 13 cm y de 9 cm donde él indicó.
+// Plano: x hacia la derecha, z hacia abajo del esquema (sala arriba a la izquierda). Se convierte a metros al cargar.
+// Rectángulos: [x0, z0, x1, z1]. Los cuartos pueden tener varios rectángulos (sala con el hall, habitaciones con quiebre).
+// Puertas: bisagra (x, z) en la cara del muro, ua = dirección del muro hacia el borde libre, up = hacia dónde abre.
+// Los clósets van embebidos en los muros: solo se dibujan sus puertas. Los baños no se usan: piso gris y sin rótulo.
+const PLAN_CM={
   rooms:[
-    {id:'alcoba',name:'Alcoba',auto:true,x:0,z:0,w:3.2,d:3.4},
-    {id:'cocina',name:'Cocina',auto:true,x:0,z:3.4,w:3.2,d:2.6},
-    {id:'sala',name:'Sala-comedor',auto:true,x:3.2,z:0,w:4.8,d:6}
+    {id:'sala',rects:[[0,0,512,127],[0,127,636,297]]},
+    {id:'cocina',rects:[[649,127,929,297],[738,297,818,306]]}, // incluye el paso de 80 hacia la zona de ropas
+    {id:'ropas',rects:[[674,306,929,442]]},
+    {id:'pasillo',rects:[[433,297,536,701]]},
+    {id:'hab1',rects:[[549,621,897,917]]},
+    {id:'hab2',rects:[[0,612,348,907],[348,612,420,701]]},
+    {id:'hab3',rects:[[0,310,296,603],[296,519,420,603]]}
+  ],
+  voids:[[549,310,661,608],[674,455,929,608]],
+  walls:[
+    [-13,-13,0,920],            // exterior izquierdo
+    [-13,-13,525,0],            // exterior superior de la sala
+    [512,-13,525,127],          // muro derecho de la sala (127)
+    [512,114,542,127],[636,114,942,127], // exterior superior con la puerta principal (30 + 94)
+    [929,114,942,621],          // exterior derecho de cocina, zona ropas y baño 2
+    [897,608,910,930],          // exterior derecho de la hab 1
+    [-13,907,348,920],          // exterior inferior de la hab 2
+    [348,701,549,930],          // bloque de clósets al final del pasillo (hab 2 y hab 1)
+    [536,917,910,930],          // exterior inferior de la hab 1
+    [-13,297,433,310],          // sala / hab 3
+    [420,297,433,523],[420,603,433,621], // pasillo, lado izquierdo (vanos de las puertas de hab 3 y hab 2)
+    [296,310,420,519],          // clóset de la hab 3 con su quiebre
+    [-13,603,420,612],          // hab 3 / hab 2 (9 cm)
+    [536,297,549,453],[536,512,549,621], // pasillo, lado derecho (vanos del baño 1 y de la hab 1)
+    [536,297,661,310],          // fondo del hall, sobre el baño 1
+    [636,114,649,211],          // muro izquierdo de la cocina (84) y vano de la puerta (86)
+    [649,297,738,306],[818,297,942,306], // cocina / zona ropas (9 cm) con el paso de 80
+    [661,306,674,608],          // zona ropas y baño 2 / baño 1
+    [661,442,942,455],          // zona ropas / baño 2
+    [536,608,801,621],[862,608,942,621] // hab 1 / baños, con la puerta del baño 2 (61)
   ],
   doors:[
-    {id:'principal',axis:'h',c:6,a:6.4,w:0.9,hinge:'end',into:'sala',main:true},
-    {id:'d-alcoba',axis:'v',c:3.2,a:2.4,w:0.8,hinge:'end',into:'alcoba'},
-    {id:'d-cocina',axis:'v',c:3.2,a:3.7,w:0.8,hinge:'start',into:'cocina'},
-    // Clóset de la alcoba: 4 puertas de 0.30 m en el muro opuesto al de la cocina, abren por pares; no cortan el muro
-    ...CLOSET()
+    {id:'principal',kind:'main',room:'sala',x:636,z:127,ua:[-1,0],up:[0,1],w:94},
+    {id:'d-cocina',kind:'room',room:'cocina',x:649,z:297,ua:[0,-1],up:[1,0],w:86},
+    {id:'d-hab3',kind:'room',room:'hab3',x:420,z:603,ua:[0,-1],up:[-1,0],w:80},
+    {id:'d-hab2',kind:'room',room:'hab2',x:420,z:621,ua:[0,1],up:[-1,0],w:80},
+    {id:'d-hab1',kind:'room',room:'hab1',x:549,z:621,ua:[0,1],up:[1,0],w:80},
+    {id:'d-bano1',kind:'bath',room:'',x:549,z:453,ua:[0,1],up:[1,0],w:59},
+    {id:'d-bano2',kind:'bath',room:'',x:862,z:608,ua:[-1,0],up:[0,-1],w:61}
   ],
-  fixed:[
-    {id:'meson',name:'Mesón',auto:true,kind:'box',room:'cocina',x:1.95,z:5.65,w:2.4,d:0.6,h:0.9},
-    {id:'nevera',name:'Nevera',auto:true,kind:'floor',room:'cocina',x:0.4,z:5.6,w:0.7,d:0.7,h:0}
-  ],
-  items:[]
+  closets:[ // [id, cuarto, x de la cara, z inicial, largo, puertas, abre hacia +x (1) o -x (-1)]
+    ['c-hab3','hab3',296,310,209,4,-1],
+    ['c-hab2','hab2',348,710,197,4,-1],
+    ['c-hab1','hab1',549,703,214,4,1],
+    ['c-pasillo','pasillo',536,307,52,1,-1],
+    ['c-ropas','ropas',674,306,66,1,1]
+  ]
 };
-const KEY='trasteo-apto-v2';
+function buildDef(){
+  const m=v=>Math.round(v)/100, R=a=>a.map(m);
+  const doors=PLAN_CM.doors.map(d=>({...d,x:m(d.x),z:m(d.z),w:m(d.w)}));
+  for(const [id,room,x,z0,len,n,dir] of PLAN_CM.closets){
+    const w=len/n;
+    for(let i=0;i<n;i++){const s=z0+i*w,start=n===1||i%2===0;doors.push({id:`${id}-${i+1}`,kind:'closet',room,x:m(x),z:Math.round((start?s:s+w))/100,ua:[0,start?1:-1],up:[dir,0],w:Math.round(w)/100});}
+  }
+  return{ver:4,h:2.4,
+    rooms:PLAN_CM.rooms.map(r=>({id:r.id,name:T('room.'+r.id),auto:true,rects:r.rects.map(R)})),
+    voids:PLAN_CM.voids.map(R),walls:PLAN_CM.walls.map(R),doors,fixed:[],items:[]};
+}
+const DEF=buildDef();
+const KEY='trasteo-apto-v3';
 const PAL=['#40A049','#2f7fbf','#c77d2e','#8e5bb5','#c9a227','#3aa8a0','#b5566a','#6d7f2f'];
-const STEP=0.05, MAXITEMS=100;
+const STEP=0.05, MAXITEMS=100, EPS=1e-6;
 const clone=o=>JSON.parse(JSON.stringify(o));
 let L=clone(DEF), vname='', selId=null, undo=null;
 
@@ -345,19 +390,40 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(Math.round(n*100)/100).toFixed(2);
 const clamp=(v,a,b)=>a>b?(a+b)/2:Math.min(Math.max(v,a),b);
-const near=(a,b)=>Math.abs(a-b)<1e-6;
 const roomById=id=>L.rooms.find(r=>r.id===id);
-const isAuto=(o,pre)=>o.auto===true&&hasKey(pre+o.id);
-const rn=r=>isAuto(r,'room.')?T('room.'+r.id):r.name;
-const fn=f=>isAuto(f,'fixed.')?T('fixed.'+f.id):f.name;
+const isAuto=r=>r.auto===true&&hasKey('room.'+r.id);
+const rn=r=>isAuto(r)?T('room.'+r.id):r.name;
 const roomName=id=>{const r=roomById(id);return r?rn(r):'—';};
-// Dentro de una frase, los nombres por defecto van en minúscula ("the kitchen door", "alcoba y cocina")
-const inText=r=>isAuto(r,'room.')?rn(r).toLowerCase():r.name;
-const theRoom=r=>!r?'—':isAuto(r,'room.')&&hasKey('the.room.'+r.id)?T('the.room.'+r.id):r.name;
-const theFixed=f=>isAuto(f,'fixed.')&&hasKey('the.fixed.'+f.id)?T('the.fixed.'+f.id):f.name;
-function inner(r){const h=L.t/2;return{x0:r.x+h,x1:r.x+r.w-h,z0:r.z+h,z1:r.z+r.d-h};}
-function innerSize(r){const c=inner(r);return[c.x1-c.x0,c.z1-c.z0];}
-function bounds(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const r of L.rooms){x0=Math.min(x0,r.x);x1=Math.max(x1,r.x+r.w);z0=Math.min(z0,r.z);z1=Math.max(z1,r.z+r.d);}return{x0,x1,z0,z1,w:x1-x0,d:z1-z0,cx:(x0+x1)/2,cz:(z0+z1)/2};}
+const inText=r=>isAuto(r)?rn(r).toLowerCase():r.name;
+const theRoom=r=>!r?'—':isAuto(r)&&hasKey('the.room.'+r.id)?T('the.room.'+r.id):r.name;
+const area=rects=>rects.reduce((s,q)=>s+(q[2]-q[0])*(q[3]-q[1]),0);
+const biggest=r=>r.rects.reduce((a,q)=>area([q])>area([a])?q:a,r.rects[0]);
+const sizeText=r=>r.rects.length===1?`${fmt(r.rects[0][2]-r.rects[0][0])} × ${fmt(r.rects[0][3]-r.rects[0][1])} m`:`${fmt(area(r.rects))} m²`;
+function bounds(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const w of [...L.walls,...L.rooms.flatMap(r=>r.rects)]){x0=Math.min(x0,w[0]);z0=Math.min(z0,w[1]);x1=Math.max(x1,w[2]);z1=Math.max(z1,w[3]);}return{x0,x1,z0,z1,w:x1-x0,d:z1-z0,cx:(x0+x1)/2,cz:(z0+z1)/2};}
+
+// ---------- Geometría de cuartos con varios rectángulos ----------
+const inRect=(x,z,q)=>x>=q[0]-EPS&&x<=q[2]+EPS&&z>=q[1]-EPS&&z<=q[3]+EPS;
+// ¿El rectángulo R queda cubierto por la unión de los rectángulos del cuarto?
+function covered(R,rects){
+  if(R.x1-R.x0<EPS||R.z1-R.z0<EPS)return true;
+  const xs=new Set([R.x0,R.x1]),zs=new Set([R.z0,R.z1]);
+  for(const q of rects){for(const v of [q[0],q[2]])if(v>R.x0&&v<R.x1)xs.add(v);for(const v of [q[1],q[3]])if(v>R.z0&&v<R.z1)zs.add(v);}
+  const X=[...xs].sort((a,b)=>a-b),Z=[...zs].sort((a,b)=>a-b);
+  for(let i=0;i<X.length-1;i++)for(let j=0;j<Z.length-1;j++){const cx=(X[i]+X[i+1])/2,cz=(Z[j]+Z[j+1])/2;if(!rects.some(q=>inRect(cx,cz,q)))return false;}
+  return true;
+}
+// Distancia libre desde un lado del objeto hasta el muro del cuarto
+function freeDist(R,rects,side){
+  const vals=[...new Set(rects.flatMap(q=>side==='l'||side==='r'?[q[0],q[2]]:[q[1],q[3]]))];
+  const edge={l:R.x0,r:R.x1,b:R.z0,f:R.z1}[side];
+  const cand=vals.filter(v=>side==='l'||side==='b'?v<=edge+EPS:v>=edge-EPS).sort((a,b)=>side==='l'||side==='b'?b-a:a-b);
+  let best=edge;
+  for(const v of cand){
+    const T2=side==='l'?{...R,x0:v,x1:R.x0}:side==='r'?{...R,x0:R.x1,x1:v}:side==='b'?{...R,z0:v,z1:R.z0}:{...R,z0:R.z1,z1:v};
+    if(covered(T2,rects))best=v;else break;
+  }
+  return Math.abs(edge-best);
+}
 
 // ---------- Escena ----------
 const box=$('view');
@@ -383,69 +449,72 @@ const wallMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8});
 const capMat=new THREE.LineBasicMaterial({color:0x40A049});
 const leafMat=new THREE.MeshStandardMaterial({color:0x2e7d36,roughness:.6});
 const sweepMat=new THREE.MeshBasicMaterial({color:0x40A049,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false});
-const floorMat=new THREE.MeshStandardMaterial({color:0xe6ece5,roughness:.9});
-const gridMat=new THREE.LineBasicMaterial({color:0xc4d6c6});
 const closetSweepMat=new THREE.MeshBasicMaterial({color:0xc9a227,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false});
 const closetLineMat=new THREE.LineBasicMaterial({color:0xa8861c});
 const closetLeafMat=new THREE.MeshStandardMaterial({color:0xa8861c,roughness:.6});
+const floorMat=new THREE.MeshStandardMaterial({color:0xe6ece5,roughness:.9});
+const voidMat=new THREE.MeshStandardMaterial({color:0xcfd3ce,roughness:.95});
+const gridMat=new THREE.LineBasicMaterial({color:0xc4d6c6});
 const fixedMat=new THREE.MeshStandardMaterial({color:0xb9c2b8,roughness:.7});
 let meshes=[], BB=bounds();
 
 function fp(it){return it.rot%180===0?[it.w,it.d]:[it.d,it.w];}
 function rect(it){const [fw,fd]=fp(it);return{x0:it.x-fw/2,x1:it.x+fw/2,z0:it.z-fd/2,z1:it.z+fd/2};}
-function fits(it){const r=roomById(it.room);if(!r)return true;const [cw,cd]=innerSize(r),[fw,fd]=fp(it);return fw<=cw+1e-6&&fd<=cd+1e-6;}
+function fits(it){const r=roomById(it.room);return !r||covered(rect(it),r.rects);}
 function clampItem(it){
   const r=roomById(it.room);if(!r)return;
-  const c=inner(r),[fw,fd]=fp(it);
-  it.x=clamp(it.x,c.x0+fw/2,c.x1-fw/2);
-  it.z=clamp(it.z,c.z0+fd/2,c.z1-fd/2);
+  if(covered(rect(it),r.rects))return;
+  const [fw,fd]=fp(it);let best=null,bd=Infinity;
+  for(const q of r.rects){
+    const x=clamp(it.x,q[0]+fw/2,q[2]-fw/2),z=clamp(it.z,q[1]+fd/2,q[3]-fd/2);
+    const ok=covered(rect({...it,x,z}),r.rects),d=(x-it.x)**2+(z-it.z)**2+(ok?0:1e6);
+    if(d<bd){bd=d;best=[x,z];}
+  }
+  if(best){it.x=Math.round(best[0]*1000)/1000;it.z=Math.round(best[1]*1000)/1000;}
 }
-function overlaps(a,b){const p=rect(a),q=rect(b);return p.x0<q.x1-1e-6&&q.x0<p.x1-1e-6&&p.z0<q.z1-1e-6&&q.z0<p.z1-1e-6;}
+function overlaps(a,b){const p=rect(a),q=rect(b);return p.x0<q.x1-EPS&&q.x0<p.x1-EPS&&p.z0<q.z1-EPS&&q.z0<p.z1-EPS;}
 
-// Puertas: bisagra en la cara interior del muro, eje a lo largo del muro (ua) y perpendicular hacia el cuarto (up)
-function doorGeo(d){
-  const r=roomById(d.into),dir=d.hinge==='start'?1:-1,along=d.hinge==='start'?d.a:d.a+d.w;
-  if(d.axis==='h'){const s=(r?r.z+r.d/2:d.c-1)>d.c?1:-1;return{hx:along,hz:d.c+s*L.t/2,ua:[dir,0],up:[0,s]};}
-  const s=(r?r.x+r.w/2:d.c-1)>d.c?1:-1;return{hx:d.c+s*L.t/2,hz:along,ua:[0,dir],up:[s,0]};
+function doorWarn(d){
+  if(d.kind==='closet')return T('wCloset');
+  if(d.kind==='main')return T('wDoorMain');
+  if(d.kind==='bath')return T('wDoorBath');
+  return T('wDoorRoom',{room:theRoom(roomById(d.room))});
 }
-function doorWarn(d){if(d.closet)return T('wCloset');if(d.main)return T('wDoorMain');const r=roomById(d.into);return T('wDoorRoom',{room:theRoom(r)});}
 function hitsDoor(it,d){
-  const g=doorGeo(d),r=rect(it),xs=[r.x0-g.hx,r.x1-g.hx],zs=[r.z0-g.hz,r.z1-g.hz];
+  const r=rect(it),xs=[r.x0-d.x,r.x1-d.x],zs=[r.z0-d.z,r.z1-d.z];
   const mm=a=>[Math.min(...a),Math.max(...a)];
   let u,v;
-  if(g.ua[0]!==0){u=mm(xs.map(q=>q*g.ua[0]));v=mm(zs.map(q=>q*g.up[1]));}
-  else{u=mm(zs.map(q=>q*g.ua[1]));v=mm(xs.map(q=>q*g.up[0]));}
-  if(u[1]<=1e-6||v[1]<=1e-6)return false;
+  if(d.ua[0]!==0){u=mm(xs.map(q=>q*d.ua[0]));v=mm(zs.map(q=>q*d.up[1]));}
+  else{u=mm(zs.map(q=>q*d.ua[1]));v=mm(xs.map(q=>q*d.up[0]));}
+  if(u[1]<=EPS||v[1]<=EPS)return false;
   const cu=Math.max(u[0],0),cv=Math.max(v[0],0);
-  return cu*cu+cv*cv<d.w*d.w-1e-6;
+  return cu*cu+cv*cv<d.w*d.w-EPS;
 }
 
-// Muros: se unen los bordes de los cuartos por línea, se restan los vanos de puertas y se ajustan las esquinas.
-function wallSegs(){
-  const k=v=>Math.round(v*1000),lines={h:new Map(),v:new Map()};
-  const add=(ax,c,s,e)=>{const m=lines[ax],key=k(c);if(!m.has(key))m.set(key,{c,iv:[]});m.get(key).iv.push([s,e]);};
-  for(const r of L.rooms){add('h',r.z,r.x,r.x+r.w);add('h',r.z+r.d,r.x,r.x+r.w);add('v',r.x,r.z,r.z+r.d);add('v',r.x+r.w,r.z,r.z+r.d);}
-  const segs=[];
-  for(const ax of ['h','v'])for(const {c,iv} of lines[ax].values()){
-    iv.sort((a,b)=>a[0]-b[0]);
-    const u=[];for(const [s,e] of iv){const l=u[u.length-1];if(l&&s<=l[1]+1e-6)l[1]=Math.max(l[1],e);else u.push([s,e]);}
-    const ds=L.doors.filter(d=>!d.closet&&d.axis===ax&&near(d.c,c)).map(d=>[d.a,d.a+d.w]);
-    let cur=u;
-    for(const [a,b] of ds){const n=[];for(const [s,e] of cur){if(b<=s||a>=e){n.push([s,e]);continue;}if(a>s+1e-6)n.push([s,a]);if(b<e-1e-6)n.push([b,e]);}cur=n;}
-    for(const [s,e] of cur)segs.push({ax,c,s,e,ds});
+// Muros: se rasterizan a 1 cm y se agrupan en cajas sin traslapes, con el contorno dibujado arriba.
+function wallGeometry(cut){
+  const cm=v=>Math.round(v*100);
+  const ws=L.walls.map(w=>w.map(cm));
+  let gx0=1e9,gz0=1e9,gx1=-1e9,gz1=-1e9;
+  for(const w of ws){gx0=Math.min(gx0,w[0]);gz0=Math.min(gz0,w[1]);gx1=Math.max(gx1,w[2]);gz1=Math.max(gz1,w[3]);}
+  const W=gx1-gx0,H=gz1-gz0;if(W<=0||H<=0||W*H>4e6)return{boxes:[],lines:[]};
+  const g=new Uint8Array(W*H);
+  for(const w of ws)for(let z=w[1]-gz0;z<w[3]-gz0;z++)g.fill(1,z*W+(w[0]-gx0),z*W+(w[2]-gx0));
+  const boxes=[];let open=new Map();
+  for(let z=0;z<=H;z++){
+    const runs=new Map();
+    if(z<H){let x=0;while(x<W){if(g[z*W+x]){const s=x;while(x<W&&g[z*W+x])x++;runs.set(s+','+x,[s,x]);}else x++;}}
+    const next=new Map();
+    for(const [k,[s,e]] of runs){const o=open.get(k);if(o){o[3]=z+1;next.set(k,o);}else next.set(k,[s,z,e,z+1]);}
+    for(const [k,o] of open)if(!next.has(k))boxes.push(o);
+    open=next;
   }
-  return segs;
-}
-function endAdj(seg,p,segs){
-  if(seg.ds.some(([a,b])=>near(a,p)||near(b,p)))return 0;
-  const other=seg.ax==='h'?'v':'h';let ends=false,through=false;
-  for(const o of segs){
-    if(o.ax!==other||!near(o.c,p)||seg.c<o.s-1e-6||seg.c>o.e+1e-6)continue;
-    if(near(seg.c,o.s)||near(seg.c,o.e))ends=true;else through=true;
-  }
-  if(through)return -L.t/2;
-  if(ends)return seg.ax==='h'?L.t/2:-L.t/2;
-  return 0;
+  const lines=[];
+  const at=(x,z)=>x>=0&&z>=0&&x<W&&z<H?g[z*W+x]:0;
+  for(let z=0;z<=H;z++){let s=-1;for(let x=0;x<=W;x++){const e=x<W&&at(x,z-1)!==at(x,z);if(e&&s<0)s=x;if(!e&&s>=0){lines.push([s,z,x,z]);s=-1;}}}
+  for(let x=0;x<=W;x++){let s=-1;for(let z=0;z<=H;z++){const e=z<H&&at(x-1,z)!==at(x,z);if(e&&s<0)s=z;if(!e&&s>=0){lines.push([x,s,x,z]);s=-1;}}}
+  const m=v=>v/100;
+  return{boxes:boxes.map(b=>[m(b[0]+gx0),m(b[1]+gz0),m(b[2]+gx0),m(b[3]+gz0)]),lines:lines.map(l=>[m(l[0]+gx0),m(l[1]+gz0),m(l[2]+gx0),m(l[3]+gz0)])};
 }
 
 // Rótulos dibujados en canvas
@@ -476,73 +545,61 @@ function clearWorld(){
   world.traverse(o=>{o.geometry?.dispose();const m=o.material;if(m?.userData?.own){m.map?.dispose();m.dispose();}});
   world.clear();meshes=[];
 }
+function floorRect(q,mat,y){
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(q[2]-q[0],q[3]-q[1]),mat);
+  fl.rotation.x=-Math.PI/2;fl.position.set((q[0]+q[2])/2,y,(q[1]+q[3])/2);fl.receiveShadow=true;world.add(fl);
+}
 
 function build(){
   clearWorld();
   BB=bounds();
   world.position.set(-BB.cx,0,-BB.cz);
-  const {h,t}=L, cut=h/3;
-  // Piso por cuarto y cuadrícula de 50 cm sobre el apartamento
-  for(const r of L.rooms){
-    const fl=new THREE.Mesh(new THREE.PlaneGeometry(r.w,r.d),floorMat);
-    fl.rotation.x=-Math.PI/2;fl.position.set(r.x+r.w/2,0,r.z+r.d/2);fl.receiveShadow=true;world.add(fl);
-  }
+  const {h}=L, cut=h/3;
+  // Pisos: cuartos con cuadrícula de 50 cm; baños en gris, sin uso
   const gp=[];
-  for(let x=BB.x0;x<=BB.x1+1e-6;x+=0.5)gp.push(x,0.002,BB.z0,x,0.002,BB.z1);
-  for(let z=BB.z0;z<=BB.z1+1e-6;z+=0.5)gp.push(BB.x0,0.002,z,BB.x1,0.002,z);
+  for(const r of L.rooms)for(const q of r.rects){
+    floorRect(q,floorMat,0);
+    for(let x=Math.ceil(q[0]/0.5-EPS)*0.5;x<=q[2]+EPS;x+=0.5)gp.push(x,0.002,q[1],x,0.002,q[3]);
+    for(let z=Math.ceil(q[1]/0.5-EPS)*0.5;z<=q[3]+EPS;z+=0.5)gp.push(q[0],0.002,z,q[2],0.002,z);
+  }
+  for(const q of L.voids)floorRect(q,voidMat,0);
+  // Piso bajo el vano de cada puerta (el grueso del muro)
+  for(const d of L.doors)if(d.kind!=='closet'){
+    const xa=d.x,za=d.z,xb=d.x+d.ua[0]*d.w-d.up[0]*0.13,zb=d.z+d.ua[1]*d.w-d.up[1]*0.13;
+    floorRect([Math.min(xa,xb),Math.min(za,zb),Math.max(xa,xb),Math.max(za,zb)],floorMat,-0.0005);
+  }
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
   world.add(new THREE.LineSegments(gg,gridMat));
   // Muros a un tercio de la altura
-  const segs=wallSegs();
-  for(const sg of segs){
-    const s=sg.s-endAdj(sg,sg.s,segs),e=sg.e+endAdj(sg,sg.e,segs),len=e-s;if(len<0.005)continue;
-    const geo=sg.ax==='h'?new THREE.BoxGeometry(len,cut,t):new THREE.BoxGeometry(t,cut,len);
-    const m=new THREE.Mesh(geo,wallMat);
-    if(sg.ax==='h')m.position.set((s+e)/2,cut/2,sg.c);else m.position.set(sg.c,cut/2,(s+e)/2);
-    m.castShadow=m.receiveShadow=true;m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),capMat));world.add(m);
+  const wg=wallGeometry(cut);
+  for(const b of wg.boxes){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(b[2]-b[0],cut,b[3]-b[1]),wallMat);
+    m.position.set((b[0]+b[2])/2,cut/2,(b[1]+b[3])/2);m.castShadow=m.receiveShadow=true;world.add(m);
   }
-  // Puertas abiertas 90° con su barrido en el piso
+  const lp=[];for(const l of wg.lines)lp.push(l[0],cut+0.002,l[1],l[2],cut+0.002,l[3]);
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));
+  world.add(new THREE.LineSegments(lg,capMat));
+  // Puertas abiertas 90° con su barrido en el piso (clósets en amarillo)
   for(const d of L.doors){
-    const g=doorGeo(d),lh=Math.min(2.1,h)/3,N=32,pos=[g.hx,0.004,g.hz],idx=[],arc=[];
-    for(let i=0;i<=N;i++){const a=i/N*Math.PI/2,px=g.hx+d.w*(Math.cos(a)*g.ua[0]+Math.sin(a)*g.up[0]),pz=g.hz+d.w*(Math.cos(a)*g.ua[1]+Math.sin(a)*g.up[1]);pos.push(px,0.004,pz);arc.push(new THREE.Vector3(px,0.006,pz));}
+    const cl=d.kind==='closet',lh=Math.min(2.1,h)/3,N=24,pos=[d.x,0.004,d.z],idx=[],arc=[];
+    for(let i=0;i<=N;i++){const a=i/N*Math.PI/2,px=d.x+d.w*(Math.cos(a)*d.ua[0]+Math.sin(a)*d.up[0]),pz=d.z+d.w*(Math.cos(a)*d.ua[1]+Math.sin(a)*d.up[1]);pos.push(px,0.004,pz);arc.push(new THREE.Vector3(px,0.006,pz));}
     for(let i=0;i<N;i++)idx.push(0,i+1,i+2);
     const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setIndex(idx);
-    world.add(new THREE.Mesh(sg,d.closet?closetSweepMat:sweepMat));
-    world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc),d.closet?closetLineMat:capMat));
-    const lt=d.closet?0.02:0.04,leafGeo=g.up[0]!==0?new THREE.BoxGeometry(d.w,lh,lt):new THREE.BoxGeometry(lt,lh,d.w);
-    const leaf=new THREE.Mesh(leafGeo,d.closet?closetLeafMat:leafMat);
-    leaf.position.set(g.hx+g.up[0]*d.w/2+g.ua[0]*0.02,lh/2,g.hz+g.up[1]*d.w/2+g.ua[1]*0.02);leaf.castShadow=true;world.add(leaf);
+    world.add(new THREE.Mesh(sg,cl?closetSweepMat:sweepMat));
+    world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc),cl?closetLineMat:capMat));
+    const lt=cl?0.02:0.04,leafGeo=d.up[0]!==0?new THREE.BoxGeometry(d.w,lh,lt):new THREE.BoxGeometry(lt,lh,d.w);
+    const leaf=new THREE.Mesh(leafGeo,cl?closetLeafMat:leafMat);
+    leaf.position.set(d.x+d.up[0]*d.w/2+d.ua[0]*lt/2,lh/2,d.z+d.up[1]*d.w/2+d.ua[1]*lt/2);leaf.castShadow=true;world.add(leaf);
   }
-  // Rótulo del clóset delante de sus puertas
-  {const cd=L.doors.filter(d=>d.closet);
-   if(cd.length){const g0=doorGeo(cd[0]),a0=Math.min(...cd.map(d=>d.a)),a1=Math.max(...cd.map(d=>d.a+d.w)),len=a1-a0,dep=Math.max(...cd.map(d=>d.w));
-    const lab=flat(len,0.22,twoLines(`${T('closet')} · ${cd.length} × ${fmt(cd[0].w)} m`,'','#7a6214',''));
-    if(cd[0].axis==='h')lab.position.set((a0+a1)/2,0.007,g0.hz+g0.up[1]*(dep+0.15));
-    else{lab.rotation.z=Math.PI/2;lab.position.set(g0.hx+g0.up[0]*(dep+0.15),0.007,(a0+a1)/2);}
-    world.add(lab);}}
-  // Nombre y medidas de cada cuarto en el piso
+  // Nombre y medida de cada cuarto en el piso, en su rectángulo más grande
   for(const r of L.rooms){
-    const [cw,cd]=innerSize(r),lw=Math.min(cw*0.85,2.8),lhh=lw*0.32;
-    const lab=flat(lw,lhh,twoLines(rn(r),`${fmt(cw)} × ${fmt(cd)} m`,'#2e7d36','#5b6b5c'));
-    lab.position.set(r.x+r.w/2,0.003,r.z+r.d/2);world.add(lab);
-  }
-  // Elementos fijos: mesón y espacio para la nevera
-  for(const f of L.fixed){
-    if(f.kind==='floor'){
-      const pl=flat(f.w,f.d,(g,W,H)=>{
-        g.fillStyle='rgba(185,194,184,.55)';g.fillRect(0,0,W,H);
-        g.strokeStyle='#5b6b5c';g.lineWidth=Math.max(2,W*0.02);g.setLineDash([W*0.06,W*0.04]);g.strokeRect(g.lineWidth,g.lineWidth,W-2*g.lineWidth,H-2*g.lineWidth);
-        twoLines(fn(f),`${fmt(f.w)} × ${fmt(f.d)}`,'#1d2a1e','#5b6b5c')(g,W,H);
-      });
-      pl.position.set(f.x,0.005,f.z);world.add(pl);
-    }else{
-      const geo=new THREE.BoxGeometry(f.w,f.h,f.d),m=new THREE.Mesh(geo,fixedMat);
-      m.position.set(f.x,f.h/2,f.z);m.castShadow=m.receiveShadow=true;
-      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x5b6b5c})));
-      m.children[0].material.userData.own=true;
-      const lab=flat(f.w*0.96,f.d*0.96,twoLines(fn(f),`${fmt(f.w)} × ${fmt(f.d)} × ${fmt(f.h)} m`,'#1d2a1e','#3d4a3e'));
-      lab.position.y=f.h/2+0.002;m.add(lab);world.add(m);
-    }
+    const q=biggest(r),qw=q[2]-q[0],qd=q[3]-q[1];
+    const vert=qd>qw*1.6&&qw<1.3,across=vert?qw:qd;
+    let lw=vert?Math.min(qd*0.6,2.2):Math.min(qw*0.85,2.6),lhh=lw*0.32;
+    if(lhh>across*0.6){lhh=across*0.6;lw=lhh/0.32;}
+    const lab=flat(lw,lhh,twoLines(rn(r),sizeText(r),'#2e7d36','#5b6b5c'));
+    if(vert)lab.rotation.z=Math.PI/2;
+    lab.position.set((q[0]+q[2])/2,0.003,(q[1]+q[3])/2);world.add(lab);
   }
   // Objetos
   for(const it of L.items){
@@ -568,7 +625,7 @@ function warnings(){
     const w=[];
     if(!fits(it))w.push(T('wBig',{room:theRoom(roomById(it.room))}));
     for(const d of L.doors)if(hitsDoor(it,d))w.push(doorWarn(d));
-    for(const f of L.fixed)if(overlaps(it,f))w.push(f.kind==='floor'?T('wSpace',{name:theFixed(f)}):T('wCross',{name:theFixed(f)}));
+    for(const f of L.fixed)if(overlaps(it,f))w.push(f.kind==='floor'?T('wSpace',{name:f.name}):T('wCross',{name:f.name}));
     for(const o of L.items)if(o!==it&&overlaps(it,o))w.push(T('wCross',{name:o.name}));
     out[it.id]=[...new Set(w)];
   }
@@ -586,9 +643,9 @@ function refresh(full){
   const it=L.items.find(i=>i.id===selId);
   $('sel').hidden=!it;
   if(it){
-    const r=rect(it),rm=roomById(it.room),c=rm?inner(rm):{x0:r.x0,x1:r.x1,z0:r.z0,z1:r.z1};
+    const R=rect(it),rm=roomById(it.room),rs=rm?rm.rects:[[R.x0,R.z0,R.x1,R.z1]];
     $('selname').innerHTML=`<b>${esc(it.name)}</b> · ${esc(roomName(it.room))} · ${fmt(it.w)} × ${fmt(it.d)} × ${fmt(it.h)} m · ${esc(T('turn',{r:it.rot}))}`;
-    $('selpos').textContent=T('walls',{l:fmt(r.x0-c.x0),r:fmt(c.x1-r.x1),b:fmt(r.z0-c.z0),f:fmt(c.z1-r.z1)});
+    $('selpos').textContent=T('walls',{l:fmt(freeDist(R,rs,'l')),r:fmt(freeDist(R,rs,'r')),b:fmt(freeDist(R,rs,'b')),f:fmt(freeDist(R,rs,'f'))});
     const ws=warn[it.id];
     $('selwarn').hidden=!ws.length;
     $('selwarn').textContent=ws.length?T('warn',{list:ws.join(T('and'))}):'';
@@ -614,7 +671,8 @@ function refresh(full){
 function sub(){
   const names=L.rooms.map(inText);
   const list=names.length>1?names.slice(0,-1).join(', ')+T('and')+names[names.length-1]:names[0]||'';
-  $('sub').innerHTML=esc(T('sub',{w:fmt(BB.w),d:fmt(BB.d),rooms:list,c:fmt(L.h/3),h:fmt(L.h)}))+(vname?` <span id="vtag">${esc(T('variation',{v:vname}))}</span>`:'');
+  const a=L.rooms.reduce((s,r)=>s+area(r.rects),0);
+  $('sub').innerHTML=esc(T('sub',{rooms:list,a:a.toFixed(1),c:fmt(L.h/3),h:fmt(L.h)}))+(vname?` <span id="vtag">${esc(T('variation',{v:vname}))}</span>`:'');
 }
 
 // ---------- Selección y arrastre ----------
@@ -650,15 +708,16 @@ function del(){
   const it=selItem();if(!it)return;
   const idx=L.items.indexOf(it);L.items.splice(idx,1);undo={item:it,idx};selId=null;build();
 }
+// Coloca un objeto en un cuarto: centro del rectángulo más grande; si no cabe así, lo gira
+function place(it,r){
+  const q=biggest(r);it.room=r.id;it.x=(q[0]+q[2])/2;it.z=(q[1]+q[3])/2;
+  for(const rot of [it.rot,(it.rot+90)%360]){const t={...it,rot};clampItem(t);if(covered(rect(t),r.rects)){Object.assign(it,{rot,x:t.x,z:t.z});return true;}}
+  clampItem(it);return false;
+}
 $('brot').addEventListener('click',rotate);
 $('bdel').addEventListener('click',del);
 $('bundo').addEventListener('click',()=>{if(!undo)return;L.items.splice(Math.min(undo.idx,L.items.length),0,undo.item);selId=undo.item.id;undo=null;build();});
-$('selroom').addEventListener('change',e=>{
-  const it=selItem(),r=roomById(e.target.value);if(!it||!r)return;
-  it.room=r.id;const c=inner(r);it.x=(c.x0+c.x1)/2;it.z=(c.z0+c.z1)/2;
-  if(!fits(it)){it.rot=(it.rot+90)%360;if(!fits(it))it.rot=(it.rot+270)%360;}
-  clampItem(it);refresh(true);
-});
+$('selroom').addEventListener('change',e=>{const it=selItem(),r=roomById(e.target.value);if(!it||!r)return;place(it,r);refresh(true);});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;selId=b.dataset.id;undo=null;refresh(true);});
 addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('langOpts').hidden){setLangOpen(false);$('langTab').focus();return;}
@@ -671,8 +730,8 @@ addEventListener('keydown',e=>{
 });
 
 function setTog(){const m=$('panel').classList.contains('min');$('tog').textContent=m?T('showPanel'):T('minimize');$('tog').setAttribute('aria-expanded',!m);}
-$('tog').addEventListener('click',()=>{const m=$('panel').classList.toggle('min');setTog();try{localStorage.setItem(KEY+'-panel',m?'1':'0')}catch{}});
-{let m=null;try{m=localStorage.getItem(KEY+'-panel')}catch{}if(m==='1'||(m===null&&innerWidth<=640))$('panel').classList.add('min');setTog();}
+$('tog').addEventListener('click',()=>{const m=$('panel').classList.toggle('min');setTog();try{localStorage.setItem('trasteo-panel',m?'1':'0')}catch{}});
+{let m=null;try{m=localStorage.getItem('trasteo-panel')}catch{}if(m==='1'||(m===null&&innerWidth<=640))$('panel').classList.add('min');setTog();}
 function showPanel(){if($('panel').classList.contains('min'))$('tog').click();}
 
 // ---------- Pestaña de idioma (se oculta y se muestra) ----------
@@ -716,22 +775,17 @@ $('fnew').addEventListener('submit',e=>{
   if(!(d>=0.05&&d<=10)){msg.textContent=T('eD');$('nD').focus();return;}
   if(!(h>=0.05&&h<=3)){msg.textContent=T('eH');$('nH').focus();return;}
   if(!r){msg.textContent=T('eRoom');return;}
-  const [cw,cd]=innerSize(r);
-  let rot;
-  if(w<=cw+1e-6&&d<=cd+1e-6)rot=0;
-  else if(d<=cw+1e-6&&w<=cd+1e-6)rot=90;
-  else{msg.textContent=T('eFit',{room:theRoom(r),w:fmt(cw),d:fmt(cd)});return;}
   const name=$('nName').value.trim().slice(0,60)||T('objN',{n:L.items.length+1});
-  const c=inner(r);
-  const it={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,w,d,h,room:r.id,x:(c.x0+c.x1)/2,z:(c.z0+c.z1)/2,rot,color:/^#[0-9a-f]{6}$/i.test($('nColor').value)?$('nColor').value:PAL[0]};
-  clampItem(it);L.items.push(it);selId=it.id;undo=null;
+  const it={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,w,d,h,room:r.id,x:0,z:0,rot:0,color:/^#[0-9a-f]{6}$/i.test($('nColor').value)?$('nColor').value:PAL[0]};
+  if(!place(it,r)){msg.textContent=T('eFit',{room:theRoom(r)});return;}
+  L.items.push(it);selId=it.id;undo=null;
   dnew.close();build();showPanel();
 });
 
 // ---------- Cuartos ----------
 const drooms=$('drooms');
 function fillRooms(){
-  $('roomFields').innerHTML=L.rooms.map((r,i)=>{const [cw,cd]=innerSize(r);return `<label class="rname" for="rn${i}">${esc(T('roomN',{n:i+1}))} <small>· ${fmt(cw)} × ${fmt(cd)} m</small></label><input type="text" id="rn${i}" data-room="${esc(r.id)}" maxlength="40" value="${esc(rn(r))}" autocomplete="off">`;}).join('');
+  $('roomFields').innerHTML=L.rooms.map((r,i)=>`<label class="rname" for="rn${i}">${esc(T('roomN',{n:i+1}))} <small>· ${sizeText(r)}</small></label><input type="text" id="rn${i}" data-room="${esc(r.id)}" maxlength="40" value="${esc(rn(r))}" autocomplete="off">`).join('');
 }
 $('brooms').addEventListener('click',()=>{fillRooms();drooms.showModal();});
 $('roomFields').addEventListener('input',e=>{const r=roomById(e.target.dataset.room);if(!r)return;const v=e.target.value.trim();if(v&&v!==rn(r)){r.name=v.slice(0,40);r.auto=false;build();}});
@@ -745,7 +799,7 @@ $('bplan').addEventListener('click',()=>setView(true));
 function resize(){
   const W=innerWidth,H=innerHeight,a=W/H;renderer.setSize(W,H);
   persp.aspect=a;persp.fov=a<0.8?62:45;persp.updateProjectionMatrix();
-  const m=a<0.8?0.5:1.2,hw=BB.w/2+m,hd=BB.d/2+m;
+  const m=a<0.8?0.4:1.0,hw=BB.w/2+m,hd=BB.d/2+m;
   if(hw/hd>a){ortho.left=-hw;ortho.right=hw;ortho.top=hw/a;ortho.bottom=-hw/a;}
   else{ortho.top=hd;ortho.bottom=-hd;ortho.left=-hd*a;ortho.right=hd*a;}
   ortho.updateProjectionMatrix();
@@ -759,8 +813,8 @@ function placeCamera(){
 // ---------- Exportar / importar ----------
 function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;}
 function exportText(){
-  const rooms=L.rooms.map(r=>({...r,name:rn(r)})),fixed=L.fixed.map(f=>({...f,name:fn(f)}));
-  return JSON.stringify({tipo:'vermia-apartamento',version:2,nombre:vname,fecha:today(),apto:{h:L.h,t:L.t,rooms,doors:L.doors,fixed},items:L.items},null,2);
+  const rooms=L.rooms.map(r=>({...r,name:rn(r)}));
+  return JSON.stringify({tipo:'vermia-apartamento',version:3,nombre:vname,fecha:today(),apto:{h:L.h,rooms,voids:L.voids,walls:L.walls,doors:L.doors,fixed:L.fixed},items:L.items});
 }
 const dexp=$('dexp'),dimp=$('dimp');
 $('bexp').addEventListener('click',()=>{$('vname').value=vname;$('expTxt').value=exportText();$('expMsg').textContent='';$('expMsg').className='err';dexp.showModal();});
@@ -774,48 +828,45 @@ $('bexpClose').addEventListener('click',()=>dexp.close());
 
 const isNum=(v,a,b)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b;
 const str=(v,n,d)=>typeof v==='string'&&v.trim()?v.trim().slice(0,n):d;
+const isRect=q=>Array.isArray(q)&&q.length===4&&q.every(v=>isNum(v,-100,100))&&q[2]>q[0]&&q[3]>q[1];
+const isDir=a=>Array.isArray(a)&&a.length===2&&a.every(v=>v===0||v===1||v===-1)&&Math.abs(a[0])+Math.abs(a[1])===1;
 function parseLayout(txt){
   let o;try{o=typeof txt==='string'?JSON.parse(txt):txt;}catch{throw new Error(T('eJson'));}
   if(!o||typeof o!=='object')throw new Error(T('eNoLayout'));
-  let ap=o.apto, rawItems=o.items;
-  // Formato anterior de un solo cuarto: se convierte en un apartamento de un cuarto
-  if(!ap&&o.room&&Array.isArray(o.items)){
-    const r=o.room;if(!isNum(r.w,1,30)||!isNum(r.d,1,30))throw new Error(T('eRoomDims'));
-    const dr=o.door||{};
-    ap={h:isNum(r.h,1.5,6)?r.h:2.4,t:0.1,rooms:[{id:'cuarto',name:'Cuarto',auto:true,x:0,z:0,w:r.w,d:r.d}],
-      doors:isNum(dr.w,0.4,3)&&isNum(dr.x0,-r.w/2,r.w/2)?[{id:'principal',axis:'h',c:r.d,a:dr.x0+r.w/2,w:dr.w,hinge:'start',into:'cuarto',main:true}]:[],fixed:[]};
-    rawItems=o.items.map(it=>({...it,room:'cuarto',x:isNum(it?.x,-50,50)?it.x+r.w/2:undefined,z:isNum(it?.z,-50,50)?it.z+r.d/2:undefined}));
-  }
+  const ap=o.apto;
+  if(o.room||(ap&&Array.isArray(ap.rooms)&&ap.rooms.some(r=>r&&!Array.isArray(r.rects))))throw new Error(T('eOld'));
   if(!ap||!Array.isArray(ap.rooms)||!ap.rooms.length)throw new Error(T('eNoRooms'));
-  if(!Array.isArray(rawItems))throw new Error(T('eNoItems'));
+  if(!Array.isArray(o.items))throw new Error(T('eNoItems'));
   const ids=new Set(),uid=(v,d)=>{let id=str(v,40,d);while(ids.has(id))id+='_';ids.add(id);return id;};
-  // auto: se respeta si viene marcado; si no viene (versiones anteriores), se deduce cuando el nombre es uno por defecto
-  const autoOf=(o,id,pre)=>hasKey(pre+id)&&(o.auto===true||(o.auto===undefined&&TX[pre+id].includes(o.name)));
-  const rooms=ap.rooms.slice(0,20).map((r,i)=>{
-    if(!r||!isNum(r.x,-100,100)||!isNum(r.z,-100,100)||!isNum(r.w,0.5,40)||!isNum(r.d,0.5,40))throw new Error(T('eRoomN',{n:i+1}));
+  const rooms=ap.rooms.slice(0,30).map((r,i)=>{
+    const rects=Array.isArray(r?.rects)?r.rects.slice(0,10).filter(isRect):[];
+    if(!rects.length)throw new Error(T('eRoomN',{n:i+1}));
     const id=uid(r.id,'c'+i);
-    return{id,name:str(r.name,40,T('roomN',{n:i+1})),auto:autoOf(r,id,'room.'),x:r.x,z:r.z,w:r.w,d:r.d};
+    return{id,name:str(r.name,40,T('roomN',{n:i+1})),auto:r.auto===true&&hasKey('room.'+id),rects};
   });
   const rid=new Set(rooms.map(r=>r.id));
-  const h=isNum(ap.h,1.5,6)?ap.h:2.4, t=isNum(ap.t,0.02,0.5)?ap.t:0.1;
-  const doors=(Array.isArray(ap.doors)?ap.doors:[]).slice(0,30).filter(d=>d&&(d.axis==='h'||d.axis==='v')&&isNum(d.c,-100,100)&&isNum(d.a,-100,100)&&isNum(d.w,0.4,3)&&rid.has(d.into))
-    .map((d,i)=>({id:uid(d.id,'p'+i),axis:d.axis,c:d.c,a:d.a,w:d.w,hinge:d.hinge==='end'?'end':'start',into:d.into,...(d.main?{main:true}:{}),...(d.closet?{closet:true}:{})}));
+  const h=isNum(ap.h,1.5,6)?ap.h:2.4;
+  const walls=(Array.isArray(ap.walls)?ap.walls:[]).slice(0,300).filter(isRect);
+  const voids=(Array.isArray(ap.voids)?ap.voids:[]).slice(0,30).filter(isRect);
+  const kinds=['main','room','bath','closet'];
+  const doors=(Array.isArray(ap.doors)?ap.doors:[]).slice(0,80).filter(d=>d&&isNum(d.x,-100,100)&&isNum(d.z,-100,100)&&isNum(d.w,0.1,3)&&isDir(d.ua)&&isDir(d.up)&&d.ua[0]*d.up[0]+d.ua[1]*d.up[1]===0)
+    .map((d,i)=>({id:uid(d.id,'p'+i),kind:kinds.includes(d.kind)?d.kind:'room',room:rid.has(d.room)?d.room:'',x:d.x,z:d.z,ua:d.ua,up:d.up,w:d.w}));
   const fixed=(Array.isArray(ap.fixed)?ap.fixed:[]).slice(0,20).filter(f=>f&&(f.kind==='box'||f.kind==='floor')&&rid.has(f.room)&&isNum(f.x,-100,100)&&isNum(f.z,-100,100)&&isNum(f.w,0.05,10)&&isNum(f.d,0.05,10))
-    .map((f,i)=>{const id=uid(f.id,'f'+i);return{id,name:str(f.name,40,T('fixedN')),auto:autoOf(f,id,'fixed.'),kind:f.kind,room:f.room,x:f.x,z:f.z,w:f.w,d:f.d,h:f.kind==='box'&&isNum(f.h,0.05,3)?f.h:0};});
-  const items=rawItems.slice(0,MAXITEMS).map((it,i)=>{
+    .map((f,i)=>({id:uid(f.id,'f'+i),name:str(f.name,40,T('fixedN')),kind:f.kind,room:f.room,x:f.x,z:f.z,w:f.w,d:f.d,h:f.kind==='box'&&isNum(f.h,0.05,3)?f.h:0,rot:0}));
+  const items=o.items.slice(0,MAXITEMS).map((it,i)=>{
     if(!it||!isNum(it.w,.05,10)||!isNum(it.d,.05,10)||!isNum(it.h,.05,5))throw new Error(T('eItemN',{n:i+1}));
-    const room=rid.has(it.room)?it.room:rooms[0].id,r=rooms.find(q=>q.id===room);
+    const room=rid.has(it.room)?it.room:rooms[0].id,q=biggest(rooms.find(x=>x.id===room));
     return{id:uid(it.id,'o'+i),name:str(it.name,60,T('objN',{n:i+1})),w:it.w,d:it.d,h:it.h,room,
-      x:isNum(it.x,-100,100)?it.x:r.x+r.w/2,z:isNum(it.z,-100,100)?it.z:r.z+r.d/2,
+      x:isNum(it.x,-100,100)?it.x:(q[0]+q[2])/2,z:isNum(it.z,-100,100)?it.z:(q[1]+q[3])/2,
       rot:[0,90,180,270].includes(it.rot)?it.rot:0,
       color:/^#[0-9a-f]{6}$/i.test(it.color)?it.color:PAL[i%PAL.length]};
   });
-  return{name:str(o.nombre,80,''),L:{h,t,rooms,doors,fixed,items}};
+  return{name:str(o.nombre,80,''),L:{ver:4,h,rooms,voids,walls,doors,fixed,items}};
 }
 $('bimp').addEventListener('click',()=>{$('impTxt').value='';$('impFile').value='';$('impMsg').textContent='';dimp.showModal();});
 $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(f.size>500000){$('impMsg').textContent=T('eBigFile');return;}$('impTxt').value=await f.text();$('impMsg').textContent='';});
 $('bapply').addEventListener('click',()=>{
-  try{const p=parseLayout($('impTxt').value);L={ver:3,...p.L};vname=p.name;selId=null;undo=null;build();placeCamera();dimp.close();}
+  try{const p=parseLayout($('impTxt').value);L=p.L;vname=p.name;selId=null;undo=null;build();placeCamera();dimp.close();}
   catch(err){$('impMsg').textContent=err.message;}
 });
 $('breset').addEventListener('click',()=>{L=clone(DEF);vname='';selId=null;undo=null;build();placeCamera();dimp.close();});
@@ -827,11 +878,7 @@ window.claude?.hot?.snapshot?.(()=>({L,vname}));
 function start(data){
   let src=data&&data.L?data:null;
   if(!src){try{src=JSON.parse(localStorage.getItem(KEY)||'null');}catch{src=null;}}
-  if(src&&src.L){try{const s=src.L,p=parseLayout({nombre:src.vname||'',apto:{h:s.h,t:s.t,rooms:s.rooms,doors:s.doors,fixed:s.fixed},items:s.items});L=p.L;vname=p.name;
-    const a=roomById('alcoba'),d0=DEF.rooms[0];
-    if(!(s.ver>=3)&&a&&near(a.x,d0.x)&&near(a.z,d0.z)&&near(a.w,d0.w)&&near(a.d,d0.d)&&!L.doors.some(d=>d.closet))L.doors.push(...CLOSET());
-  }catch{L=clone(DEF);}}
-  L.ver=3;
+  if(src&&src.L&&src.L.ver===4){try{const s=src.L,p=parseLayout({nombre:src.vname||'',apto:{h:s.h,rooms:s.rooms,voids:s.voids,walls:s.walls,doors:s.doors,fixed:s.fixed},items:s.items});L=p.L;vname=p.name;}catch{L=clone(DEF);}}
   applyStatic();
   build();placeCamera();
   $('load').remove();
@@ -840,6 +887,7 @@ function start(data){
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
+
 </script>
 </body>
 </html>
