@@ -153,9 +153,9 @@ try{if(localStorage.getItem('trasteo-lang')==='en'){document.documentElement.lan
     <label for="nName" data-i18n="name">Nombre</label>
     <input type="text" id="nName" maxlength="60" data-i18n-ph="namePh" placeholder="Por ejemplo: sofá, mesa, cama" autocomplete="off">
     <div class="dims">
-      <div><label for="nW" data-i18n="width">Ancho (m)</label><input type="text" id="nW" inputmode="decimal" placeholder="2.00"></div>
-      <div><label for="nD" data-i18n="depth">Fondo (m)</label><input type="text" id="nD" inputmode="decimal" placeholder="0.90"></div>
-      <div><label for="nH" data-i18n="height">Alto (m)</label><input type="text" id="nH" inputmode="decimal" placeholder="0.85"></div>
+      <div><label for="nW" data-i18n="width">Ancho (cm)</label><input type="text" id="nW" inputmode="decimal" placeholder="200"></div>
+      <div><label for="nD" data-i18n="depth">Fondo (cm)</label><input type="text" id="nD" inputmode="decimal" placeholder="90"></div>
+      <div><label for="nH" data-i18n="height">Alto (cm)</label><input type="text" id="nH" inputmode="decimal" placeholder="85"></div>
     </div>
     <label for="nRoom" data-i18n="room">Cuarto</label>
     <select id="nRoom"></select>
@@ -225,12 +225,12 @@ const TX={
   objects:['Objetos ({n})','Objects ({n})'],
   empty:['Todavía no hay objetos. Usa «Nuevo objeto» para crear uno con sus medidas.','No objects yet. Use “New object” to create one with its measurements.'],
   hint:['Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista (en planta, para moverla); rueda o pellizca para acercar.','Tap an object to select it and drag it within its room (5 cm steps), or use the arrow keys; R rotates and Delete removes it. Drag the background to turn the view (in plan, to move it); scroll or pinch to zoom.'],
-  newIntro:['Mídelo como una caja: ancho, fondo y alto en metros.','Measure it as a box: width, depth and height in metres.'],
+  newIntro:['Mídelo como una caja: ancho, fondo y alto en centímetros.','Measure it as a box: width, depth and height in centimetres.'],
   name:['Nombre','Name'],
   namePh:['Por ejemplo: sofá, mesa, cama','For example: sofa, table, bed'],
-  width:['Ancho (m)','Width (m)'],
-  depth:['Fondo (m)','Depth (m)'],
-  height:['Alto (m)','Height (m)'],
+  width:['Ancho (cm)','Width (cm)'],
+  depth:['Fondo (cm)','Depth (cm)'],
+  height:['Alto (cm)','Height (cm)'],
   room:['Cuarto','Room'],
   color:['Color','Colour'],
   create:['Crear','Create'],
@@ -261,7 +261,7 @@ const TX={
   variation:['Variación: {v}','Variation: {v}'],
   and:[' y ',' and '],
   turn:['giro {r}°','rotated {r}°'],
-  walls:['A los muros: izq. {l} m · der. {r} m · fondo {b} m · frente {f} m','To the walls: left {l} m · right {r} m · back {b} m · front {f} m'],
+  walls:['A los muros: izq. {l} cm · der. {r} cm · fondo {b} cm · frente {f} cm','To the walls: left {l} cm · right {r} cm · back {b} cm · front {f} cm'],
   warn:['Ojo: {list}.','Careful: {list}.'],
   wBig:['no cabe en {room}','doesn’t fit in {room}'],
   wDoorMain:['choca con el barrido de la puerta principal','hits the swing of the main door'],
@@ -273,9 +273,9 @@ const TX={
   hasWarn:['Tiene avisos','Has warnings'],
   deleted:['Borraste «{name}».','You deleted “{name}”.'],
   eMax:['Ya hay {n} objetos; borra alguno para crear otro.','There are already {n} objects; delete one to create another.'],
-  eW:['Escribe el ancho en metros, entre 0.05 y 10.','Enter the width in metres, between 0.05 and 10.'],
-  eD:['Escribe el fondo en metros, entre 0.05 y 10.','Enter the depth in metres, between 0.05 and 10.'],
-  eH:['Escribe el alto en metros, entre 0.05 y 3.','Enter the height in metres, between 0.05 and 3.'],
+  eW:['Escribe el ancho en cm, entre 5 y 1000.','Enter the width in cm, between 5 and 1000.'],
+  eD:['Escribe el fondo en cm, entre 5 y 1000.','Enter the depth in cm, between 5 and 1000.'],
+  eH:['Escribe el alto en cm, entre 5 y 300.','Enter the height in cm, between 5 and 300.'],
   eRoom:['Elige el cuarto donde va el objeto.','Choose the room for the object.'],
   eFit:['No cabe en {room}.','It doesn’t fit in {room}.'],
   eNoSpace:['No queda espacio libre para este objeto en {room}.','There’s no free space left for this object in {room}.'],
@@ -290,6 +290,9 @@ const TX={
   eRoomN:['El cuarto {n} no tiene medidas válidas.','Room {n} has no valid measurements.'],
   eItemN:['El objeto {n} no tiene medidas válidas.','Object {n} has no valid measurements.'],
   fixedN:['Fijo','Fixed'],
+  'fixed.meson':['Mesón','Counter'],
+  'the.fixed.meson':['el mesón','the counter'],
+  mesonNote:['en L · fondo 63 cm','L-shaped · 63 cm deep'],
   'room.sala':['Sala comedor','Living-dining room'],
   'room.cocina':['Cocina','Kitchen'],
   'room.ropas':['Zona ropas','Laundry area'],
@@ -378,7 +381,11 @@ function buildDef(){
   }
   return{ver:4,h:2.4,
     rooms:PLAN_CM.rooms.map(r=>({id:r.id,name:T('room.'+r.id),auto:true,rects:r.rects.map(R)})),
-    voids:PLAN_CM.voids.map(R),walls:PLAN_CM.walls.map(R),doors,fixed:[],items:[]};
+    voids:PLAN_CM.voids.map(R),walls:PLAN_CM.walls.map(R),doors,items:[],
+    // Mesón en L de la cocina, 63 cm de fondo y 90 de alto: 168 cm por el muro de arriba desde la esquina contraria a la puerta,
+    // y por el muro derecho hasta el muro de abajo (170 cm desde la esquina)
+    fixed:[{id:'meson-1',key:'meson',auto:true,label:true,kind:'box',room:'cocina',x:m(792),z:1.585,w:m(168),d:m(63),h:0.9,rot:0},
+           {id:'meson-2',key:'meson',auto:true,kind:'box',room:'cocina',x:8.445,z:2.435,w:m(63),d:m(107),h:0.9,rot:0}]};
 }
 const DEF=buildDef();
 const KEY='trasteo-apto-v4';
@@ -390,11 +397,15 @@ let L=clone(DEF), vname='', selId=null, undo=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(Math.round(n*100)/100).toFixed(2);
+const cm=n=>String(Math.round(n*100));
 const clamp=(v,a,b)=>a>b?(a+b)/2:Math.min(Math.max(v,a),b);
 const roomById=id=>L.rooms.find(r=>r.id===id);
 const isAuto=r=>r.auto===true&&hasKey('room.'+r.id);
 const rn=r=>isAuto(r)?T('room.'+r.id):r.name;
 const roomName=id=>{const r=roomById(id);return r?rn(r):'—';};
+const fn=f=>f.auto&&hasKey('fixed.'+f.key)?T('fixed.'+f.key):f.name;
+const theFixed=f=>f.auto&&hasKey('the.fixed.'+f.key)?T('the.fixed.'+f.key):f.name;
+function ensureFixed(){if(!L.fixed.some(f=>f.key==='meson')&&L.rooms.some(r=>r.id==='cocina'))L.fixed.push(...clone(DEF.fixed));}
 const inText=r=>isAuto(r)?rn(r).toLowerCase():r.name;
 const theRoom=r=>!r?'—':isAuto(r)&&hasKey('the.room.'+r.id)?T('the.room.'+r.id):r.name;
 const area=rects=>rects.reduce((s,q)=>s+(q[2]-q[0])*(q[3]-q[1]),0);
@@ -605,6 +616,15 @@ function build(){
     const leaf=new THREE.Mesh(leafGeo,cl?closetLeafMat:leafMat);
     leaf.position.set(d.x+d.up[0]*d.w/2+d.ua[0]*lt/2,lh/2,d.z+d.up[1]*d.w/2+d.ua[1]*lt/2);leaf.castShadow=true;world.add(leaf);
   }
+  // Elementos fijos (mesón): cajas que bloquean los objetos
+  for(const f of L.fixed){
+    if(f.kind!=='box')continue;
+    const geo=new THREE.BoxGeometry(f.w,f.h,f.d),m=new THREE.Mesh(geo,fixedMat);
+    m.position.set(f.x,f.h/2,f.z);m.castShadow=m.receiveShadow=true;
+    const em=new THREE.LineBasicMaterial({color:0x5b6b5c});em.userData.own=true;m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),em));
+    if(f.label){const lab=flat(f.w*0.96,f.d*0.96,twoLines(fn(f),T('mesonNote'),'#1d2a1e','#3d4a3e'));lab.position.y=f.h/2+0.002;m.add(lab);}
+    world.add(m);
+  }
   // Nombre y medida de cada cuarto en el piso, en su rectángulo más grande
   for(const r of L.rooms){
     const q=biggest(r),qw=q[2]-q[0],qd=q[3]-q[1];
@@ -639,7 +659,7 @@ function warnings(){
     const w=[];
     if(!fits(it))w.push(T('wBig',{room:theRoom(roomById(it.room))}));
     for(const d of L.doors)if(hitsDoor(it,d))w.push(doorWarn(d));
-    for(const f of L.fixed)if(overlaps(it,f))w.push(f.kind==='floor'?T('wSpace',{name:f.name}):T('wCross',{name:f.name}));
+    for(const f of L.fixed)if(overlaps(it,f))w.push(f.kind==='floor'?T('wSpace',{name:theFixed(f)}):T('wCross',{name:theFixed(f)}));
     for(const o of L.items)if(o!==it&&overlaps(it,o))w.push(T('wCross',{name:o.name}));
     out[it.id]=[...new Set(w)];
   }
@@ -658,8 +678,8 @@ function refresh(full){
   $('sel').hidden=!it;
   if(it){
     const R=rect(it),rm=roomById(it.room),rs=rm?rm.rects:[[R.x0,R.z0,R.x1,R.z1]];
-    $('selname').innerHTML=`<b>${esc(it.name)}</b> · ${esc(roomName(it.room))} · ${fmt(it.w)} × ${fmt(it.d)} × ${fmt(it.h)} m · ${esc(T('turn',{r:it.rot}))}`;
-    $('selpos').textContent=T('walls',{l:fmt(freeDist(R,rs,'l')),r:fmt(freeDist(R,rs,'r')),b:fmt(freeDist(R,rs,'b')),f:fmt(freeDist(R,rs,'f'))});
+    $('selname').innerHTML=`<b>${esc(it.name)}</b> · ${esc(roomName(it.room))} · ${cm(it.w)} × ${cm(it.d)} × ${cm(it.h)} cm · ${esc(T('turn',{r:it.rot}))}`;
+    $('selpos').textContent=T('walls',{l:cm(freeDist(R,rs,'l')),r:cm(freeDist(R,rs,'r')),b:cm(freeDist(R,rs,'b')),f:cm(freeDist(R,rs,'f'))});
     const ws=warn[it.id];
     const msgs=[...(notice?[notice]:[]),...(ws.length?[T('warn',{list:ws.join(T('and'))})]:[])];
     $('selwarn').hidden=!msgs.length;
@@ -673,7 +693,7 @@ function refresh(full){
     for(const r of L.rooms){
       const its=L.items.filter(i=>i.room===r.id);if(!its.length)continue;
       parts.push(`<li class="grp">${esc(rn(r))}</li>`);
-      for(const i of its)parts.push(`<li><button data-id="${esc(i.id)}" aria-current="${i.id===selId}"><span class="sw" style="background:${esc(i.color)}"></span><span><b>${esc(i.name)}</b> ${fmt(i.w)} × ${fmt(i.d)} × ${fmt(i.h)} m</span>${warn[i.id].length?`<span class="w" title="${esc(T('hasWarn'))}">!</span>`:''}</button></li>`);
+      for(const i of its)parts.push(`<li><button data-id="${esc(i.id)}" aria-current="${i.id===selId}"><span class="sw" style="background:${esc(i.color)}"></span><span><b>${esc(i.name)}</b> ${cm(i.w)} × ${cm(i.d)} × ${cm(i.h)} cm</span>${warn[i.id].length?`<span class="w" title="${esc(T('hasWarn'))}">!</span>`:''}</button></li>`);
     }
     $('list').innerHTML=parts.join('');
     $('undo').hidden=!undo;
@@ -718,7 +738,7 @@ addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 
 const selItem=()=>L.items.find(i=>i.id===selId);
 // ---------- Sin encimar: los objetos se frenan contra los demás ----------
-const others=it=>L.items.filter(o=>o.id!==it.id);
+const others=it=>[...L.fixed.filter(f=>f.kind==='box'),...L.items.filter(o=>o.id!==it.id)];
 function free(it){const r=roomById(it.room);return(!r||covered(rect(it),r.rects))&&!others(it).some(o=>overlaps(it,o));}
 // Lleva el objeto hacia (tx, tz) sin salirse del cuarto ni encimarse: si choca, se desliza por cada eje hasta quedar pegado
 function moveTo(it,tx,tz){
@@ -833,7 +853,7 @@ $('bnew').addEventListener('click',()=>{
 $('bnewClose').addEventListener('click',()=>dnew.close());
 $('fnew').addEventListener('submit',e=>{
   e.preventDefault();
-  const msg=$('newMsg'),w=num($('nW').value),d=num($('nD').value),h=num($('nH').value),r=roomById($('nRoom').value);
+  const msg=$('newMsg'),w=num($('nW').value)/100,d=num($('nD').value)/100,h=num($('nH').value)/100,r=roomById($('nRoom').value);
   if(L.items.length>=MAXITEMS){msg.textContent=T('eMax',{n:MAXITEMS});return;}
   if(!(w>=0.05&&w<=10)){msg.textContent=T('eW');$('nW').focus();return;}
   if(!(d>=0.05&&d<=10)){msg.textContent=T('eD');$('nD').focus();return;}
@@ -869,7 +889,7 @@ function placeCamera(){
 function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;}
 function exportText(){
   const rooms=L.rooms.map(r=>({...r,name:rn(r)}));
-  return JSON.stringify({tipo:'vermia-apartamento',version:3,nombre:vname,fecha:today(),apto:{h:L.h,rooms,voids:L.voids,walls:L.walls,doors:L.doors,fixed:L.fixed},items:L.items});
+  return JSON.stringify({tipo:'vermia-apartamento',version:3,nombre:vname,fecha:today(),apto:{h:L.h,rooms,voids:L.voids,walls:L.walls,doors:L.doors,fixed:L.fixed.map(f=>({...f,name:fn(f)}))},items:L.items});
 }
 const dexp=$('dexp'),dimp=$('dimp');
 $('bexp').addEventListener('click',()=>{$('vname').value=vname;$('expMsg').textContent='';$('expMsg').className='err';dexp.showModal();});
@@ -915,7 +935,7 @@ function parseLayout(txt){
   const doors=(Array.isArray(ap.doors)?ap.doors:[]).slice(0,80).filter(d=>d&&isNum(d.x,-100,100)&&isNum(d.z,-100,100)&&isNum(d.w,0.1,3)&&isDir(d.ua)&&isDir(d.up)&&d.ua[0]*d.up[0]+d.ua[1]*d.up[1]===0)
     .map((d,i)=>({id:uid(d.id,'p'+i),kind:kinds.includes(d.kind)?d.kind:'room',room:rid.has(d.room)?d.room:'',x:d.x,z:d.z,ua:d.ua,up:d.up,w:d.w}));
   const fixed=(Array.isArray(ap.fixed)?ap.fixed:[]).slice(0,20).filter(f=>f&&(f.kind==='box'||f.kind==='floor')&&rid.has(f.room)&&isNum(f.x,-100,100)&&isNum(f.z,-100,100)&&isNum(f.w,0.05,10)&&isNum(f.d,0.05,10))
-    .map((f,i)=>({id:uid(f.id,'f'+i),name:str(f.name,40,T('fixedN')),kind:f.kind,room:f.room,x:f.x,z:f.z,w:f.w,d:f.d,h:f.kind==='box'&&isNum(f.h,0.05,3)?f.h:0,rot:0}));
+    .map((f,i)=>({id:uid(f.id,'f'+i),name:str(f.name,40,T('fixedN')),...(typeof f.key==='string'?{key:f.key.slice(0,20)}:{}),...(f.auto===true?{auto:true}:{}),...(f.label===true?{label:true}:{}),kind:f.kind,room:f.room,x:f.x,z:f.z,w:f.w,d:f.d,h:f.kind==='box'&&isNum(f.h,0.05,3)?f.h:0,rot:0}));
   const items=o.items.slice(0,MAXITEMS).map((it,i)=>{
     if(!it||!isNum(it.w,.05,10)||!isNum(it.d,.05,10)||!isNum(it.h,.05,5))throw new Error(T('eItemN',{n:i+1}));
     const room=rid.has(it.room)?it.room:rooms[0].id,q=biggest(rooms.find(x=>x.id===room));
@@ -927,7 +947,7 @@ function parseLayout(txt){
   return{name:str(o.nombre,80,''),L:{ver:4,h,rooms,voids,walls,doors,fixed,items}};
 }
 $('bimp').addEventListener('click',()=>{$('impTxt').value='';$('impFile').value='';$('impMsg').textContent='';$('pasteBox').open=false;dimp.showModal();});
-function applyText(txt){try{const p=parseLayout(txt);L=p.L;vname=p.name;selId=null;undo=null;build();placeCamera();dimp.close();}catch(err){$('impMsg').textContent=err.message;}}
+function applyText(txt){try{const p=parseLayout(txt);L=p.L;ensureFixed();vname=p.name;selId=null;undo=null;build();placeCamera();dimp.close();}catch(err){$('impMsg').textContent=err.message;}}
 $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(f.size>500000){$('impMsg').textContent=T('eBigFile');return;}$('impMsg').textContent='';applyText(await f.text());e.target.value='';});
 $('bapply').addEventListener('click',()=>applyText($('impTxt').value));
 $('breset').addEventListener('click',()=>{L=clone(DEF);vname='';selId=null;undo=null;build();placeCamera();dimp.close();});
@@ -940,6 +960,7 @@ function start(data){
   let src=data&&data.L?data:null;
   if(!src){try{src=JSON.parse(localStorage.getItem(KEY)||'null');}catch{src=null;}}
   if(src&&src.L&&src.L.ver===4){try{const s=src.L,p=parseLayout({nombre:src.vname||'',apto:{h:s.h,rooms:s.rooms,voids:s.voids,walls:s.walls,doors:s.doors,fixed:s.fixed},items:s.items});L=p.L;vname=p.name;}catch{L=clone(DEF);}}
+  ensureFixed();
   applyStatic();
   build();placeCamera();
   $('load').remove();
