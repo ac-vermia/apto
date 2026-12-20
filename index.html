@@ -143,7 +143,7 @@ try{if(localStorage.getItem('trasteo-lang')==='en'){document.documentElement.lan
   <h2 id="listHead">Objetos</h2>
   <p id="empty" data-i18n="empty">Todavía no hay objetos. Usa «Nuevo objeto» para crear uno con sus medidas.</p>
   <ul id="list"></ul>
-  <small id="hint" data-i18n="hint">Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista; rueda o pellizca para acercar.</small>
+  <small id="hint" data-i18n="hint">Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista (en planta, para moverla); rueda o pellizca para acercar.</small>
 </aside>
 
 <dialog id="dnew">
@@ -232,7 +232,7 @@ const TX={
   moveTo:['Mover a','Move to'],
   objects:['Objetos ({n})','Objects ({n})'],
   empty:['Todavía no hay objetos. Usa «Nuevo objeto» para crear uno con sus medidas.','No objects yet. Use “New object” to create one with its measurements.'],
-  hint:['Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista; rueda o pellizca para acercar.','Tap an object to select it and drag it within its room (5 cm steps), or use the arrow keys; R rotates and Delete removes it. Drag the background to turn the view; scroll or pinch to zoom.'],
+  hint:['Toca un objeto para seleccionarlo y arrástralo dentro de su cuarto (pasos de 5 cm), o usa las flechas del teclado; R gira y Supr borra. Arrastra el fondo para girar la vista (en planta, para moverla); rueda o pellizca para acercar.','Tap an object to select it and drag it within its room (5 cm steps), or use the arrow keys; R rotates and Delete removes it. Drag the background to turn the view (in plan, to move it); scroll or pinch to zoom.'],
   newIntro:['Mídelo como una caja: ancho, fondo y alto en metros.','Measure it as a box: width, depth and height in metres.'],
   name:['Nombre','Name'],
   namePh:['Por ejemplo: sofá, mesa, cama','For example: sofa, table, bed'],
@@ -448,6 +448,12 @@ ortho.position.set(0,30,0);ortho.up.set(0,0,-1);ortho.lookAt(0,0,0);
 let cam=persp;
 const ctl=new OrbitControls(persp,renderer.domElement);
 ctl.target.set(0,0,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-0.05;ctl.maxDistance=60;
+// Planta: solo mover y hacer zoom, siempre vista desde arriba (sin girar ni inclinar)
+const ctl2=new OrbitControls(ortho,renderer.domElement);
+ctl2.target.set(0,0,0);ctl2.enableRotate=false;ctl2.screenSpacePanning=true;ctl2.enableDamping=true;ctl2.minZoom=0.5;ctl2.maxZoom=10;ctl2.zoomToCursor=true;
+ctl2.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
+ctl2.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};
+ctl2.enabled=false;
 scene.add(new THREE.HemisphereLight(0xffffff,0xcfd8cf,1.1));
 const sun=new THREE.DirectionalLight(0xffffff,1.5);
 sun.position.set(5,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -699,7 +705,7 @@ box.addEventListener('pointerdown',e=>{
   const it=L.items.find(i=>i.id===h.object.userData.id);if(!it)return;
   selId=it.id;undo=null;notice='';
   const p=floorHit();if(p)drag={it,ox:it.x-p.x,oz:it.z-p.z,pid:e.pointerId};
-  ctl.enabled=false;box.style.cursor='grabbing';
+  ctl.enabled=false;ctl2.enabled=false;box.style.cursor='grabbing';
   refresh(true);
 },true);
 addEventListener('pointermove',e=>{
@@ -708,7 +714,7 @@ addEventListener('pointermove',e=>{
   aim(e);const p=floorHit();if(!p)return;
   moveTo(drag.it,Math.round((p.x+drag.ox)/STEP)*STEP,Math.round((p.z+drag.oz)/STEP)*STEP);refresh(false);
 });
-function endDrag(){if(!drag)return;drag=null;ctl.enabled=cam===persp;box.style.cursor='';refresh(true);}
+function endDrag(){if(!drag)return;drag=null;ctl.enabled=cam===persp;ctl2.enabled=cam===ortho;box.style.cursor='';refresh(true);}
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 
 const selItem=()=>L.items.find(i=>i.id===selId);
@@ -853,7 +859,7 @@ $('roomFields').addEventListener('change',e=>{const r=roomById(e.target.dataset.
 $('broomsClose').addEventListener('click',()=>drooms.close());
 
 // ---------- Vistas ----------
-function setView(plan){cam=plan?ortho:persp;ctl.enabled=!plan;$('b3d').setAttribute('aria-pressed',!plan);$('bplan').setAttribute('aria-pressed',plan);resize();}
+function setView(plan){cam=plan?ortho:persp;ctl.enabled=!plan;ctl2.enabled=plan;sun.castShadow=!plan;$('b3d').setAttribute('aria-pressed',!plan);$('bplan').setAttribute('aria-pressed',plan);resize();}
 $('b3d').addEventListener('click',()=>setView(false));
 $('bplan').addEventListener('click',()=>setView(true));
 function resize(){
@@ -949,7 +955,7 @@ function start(data){
   build();placeCamera();
   $('load').remove();
   document.fonts?.ready?.then(()=>build());
-  renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam);});
+  renderer.setAnimationLoop(()=>{if(cam===persp)ctl.update();else ctl2.update();renderer.render(scene,cam);});
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
