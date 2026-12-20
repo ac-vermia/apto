@@ -111,7 +111,6 @@ try{if(localStorage.getItem('trasteo-lang')==='en'){document.documentElement.lan
 <header>
   <div>
     <h1>Trasteo</h1>
-    <p id="sub"></p>
   </div>
   <div class="btns">
     <button id="b3d" aria-pressed="true">3D</button>
@@ -281,6 +280,8 @@ const TX={
   eH:['Escribe el alto en metros, entre 0.05 y 3.','Enter the height in metres, between 0.05 and 3.'],
   eRoom:['Elige el cuarto donde va el objeto.','Choose the room for the object.'],
   eFit:['No cabe en {room}.','It doesn’t fit in {room}.'],
+  eNoSpace:['No queda espacio libre para este objeto en {room}.','There’s no free space left for this object in {room}.'],
+  eNoRot:['No hay espacio para girarlo aquí; muévelo a un lugar más libre.','There’s no room to rotate it here; move it somewhere freer.'],
   objN:['Objeto {n}','Object {n}'],
   eBigFile:['El archivo es demasiado grande para una distribución.','The file is too large for a layout.'],
   eJson:['El texto no es un JSON válido. Revisa que lo hayas copiado completo.','The text isn’t valid JSON. Check that you copied all of it.'],
@@ -649,8 +650,9 @@ function refresh(full){
     $('selname').innerHTML=`<b>${esc(it.name)}</b> · ${esc(roomName(it.room))} · ${fmt(it.w)} × ${fmt(it.d)} × ${fmt(it.h)} m · ${esc(T('turn',{r:it.rot}))}`;
     $('selpos').textContent=T('walls',{l:fmt(freeDist(R,rs,'l')),r:fmt(freeDist(R,rs,'r')),b:fmt(freeDist(R,rs,'b')),f:fmt(freeDist(R,rs,'f'))});
     const ws=warn[it.id];
-    $('selwarn').hidden=!ws.length;
-    $('selwarn').textContent=ws.length?T('warn',{list:ws.join(T('and'))}):'';
+    const msgs=[...(notice?[notice]:[]),...(ws.length?[T('warn',{list:ws.join(T('and'))})]:[])];
+    $('selwarn').hidden=!msgs.length;
+    $('selwarn').textContent=msgs.join(' ');
   }
   if(full){
     if(it)$('selroom').innerHTML=L.rooms.map(r=>`<option value="${esc(r.id)}"${r.id===it.room?' selected':''}>${esc(rn(r))}</option>`).join('');
@@ -671,6 +673,7 @@ function refresh(full){
 }
 
 function sub(){
+  if(!$('sub'))return;
   const names=L.rooms.map(inText);
   const list=names.length>1?names.slice(0,-1).join(', ')+T('and')+names[names.length-1]:names[0]||'';
   const a=L.rooms.reduce((s,r)=>s+area(r.rects),0);
@@ -688,7 +691,7 @@ box.addEventListener('pointerdown',e=>{
   if(!h)return;
   e.stopImmediatePropagation();e.preventDefault();
   const it=L.items.find(i=>i.id===h.object.userData.id);if(!it)return;
-  selId=it.id;undo=null;
+  selId=it.id;undo=null;notice='';
   const p=floorHit();if(p)drag={it,ox:it.x-p.x,oz:it.z-p.z,pid:e.pointerId};
   ctl.enabled=false;box.style.cursor='grabbing';
   refresh(true);
@@ -697,36 +700,85 @@ addEventListener('pointermove',e=>{
   if(!drag){if(e.pointerType==='mouse'){aim(e);box.style.cursor=ray.intersectObjects(meshes,false).length?'grab':'';}return;}
   if(e.pointerId!==drag.pid)return;
   aim(e);const p=floorHit();if(!p)return;
-  drag.it.x=Math.round((p.x+drag.ox)/STEP)*STEP;
-  drag.it.z=Math.round((p.z+drag.oz)/STEP)*STEP;
-  clampItem(drag.it);refresh(false);
+  moveTo(drag.it,Math.round((p.x+drag.ox)/STEP)*STEP,Math.round((p.z+drag.oz)/STEP)*STEP);refresh(false);
 });
 function endDrag(){if(!drag)return;drag=null;ctl.enabled=cam===persp;box.style.cursor='';refresh(true);}
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 
 const selItem=()=>L.items.find(i=>i.id===selId);
-function rotate(){const it=selItem();if(!it)return;it.rot=(it.rot+90)%360;clampItem(it);refresh(true);}
+// ---------- Sin encimar: los objetos se frenan contra los demás ----------
+const others=it=>L.items.filter(o=>o.id!==it.id);
+function free(it){const r=roomById(it.room);return(!r||covered(rect(it),r.rects))&&!others(it).some(o=>overlaps(it,o));}
+// Lleva el objeto hacia (tx, tz) sin salirse del cuarto ni encimarse: si choca, se desliza por cada eje hasta quedar pegado
+function moveTo(it,tx,tz){
+  const t={...it,x:tx,z:tz};clampItem(t);
+  if(free(t)||!free(it)){it.x=t.x;it.z=t.z;return;}
+  let c={...it};
+  for(const ax of ['x','z','x']){
+    if(Math.abs(t[ax]-c[ax])<EPS)continue;
+    const n={...c,[ax]:t[ax]},[fw,fd]=fp(c),half=ax==='x'?fw/2:fd/2,dir=Math.sign(t[ax]-c[ax]),cr=rect(c);
+    for(const o of others(it)){
+      const q=rect(o),cross=ax==='x'?(cr.z0<q.z1-EPS&&q.z0<cr.z1-EPS):(cr.x0<q.x1-EPS&&q.x0<cr.x1-EPS);
+      if(!cross)continue;
+      const near=ax==='x'?(dir>0?q.x0:q.x1):(dir>0?q.z0:q.z1),edge=ax==='x'?(dir>0?cr.x1:cr.x0):(dir>0?cr.z1:cr.z0);
+      if(dir>0&&near>=edge-EPS)n[ax]=Math.min(n[ax],near-half);
+      if(dir<0&&near<=edge+EPS)n[ax]=Math.max(n[ax],near+half);
+    }
+    if(!free(n)){let lo=0,hi=1;const from=c[ax],to=n[ax];for(let i=0;i<20;i++){const m=(lo+hi)/2;n[ax]=from+(to-from)*m;if(free(n))lo=m;else hi=m;}n[ax]=from+(to-from)*lo;}
+    if(free(n))c=n;
+  }
+  it.x=Math.round(c.x*1000)/1000;it.z=Math.round(c.z*1000)/1000;
+}
+// Busca el lugar libre más cercano en el cuarto, en una espiral de 10 cm
+function findFree(it,maxR){
+  const r=roomById(it.room);if(!r)return null;
+  const s=0.1,n=Math.ceil(maxR/s);
+  for(let k=0;k<=n;k++){
+    let best=null,bd=Infinity;
+    for(let i=-k;i<=k;i++)for(const j of (Math.abs(i)===k?[...Array(2*k+1).keys()].map(v=>v-k):[-k,k])){
+      const t={...it,x:it.x+i*s,z:it.z+j*s};
+      if(free(t)){const d=i*i+j*j;if(d<bd){bd=d;best=t;}}
+    }
+    if(best)return best;
+  }
+  return null;
+}
+let notice='';
+function rotate(){
+  const it=selItem();if(!it)return;
+  const t={...it,rot:(it.rot+90)%360};clampItem(t);
+  const ok=free(t)?t:findFree(t,1);
+  if(ok){it.rot=ok.rot;it.x=ok.x;it.z=ok.z;notice='';}else notice=T('eNoRot');
+  refresh(true);
+}
 function del(){
   const it=selItem();if(!it)return;
   const idx=L.items.indexOf(it);L.items.splice(idx,1);undo={item:it,idx};selId=null;build();
 }
 // Coloca un objeto en un cuarto: centro del rectángulo más grande; si no cabe así, lo gira
+// Devuelve 'ok', 'nofit' (más grande que el cuarto) o 'nospace' (no queda un lugar libre); con error no lo cambia
 function place(it,r){
-  const q=biggest(r);it.room=r.id;it.x=(q[0]+q[2])/2;it.z=(q[1]+q[3])/2;
-  for(const rot of [it.rot,(it.rot+90)%360]){const t={...it,rot};clampItem(t);if(covered(rect(t),r.rects)){Object.assign(it,{rot,x:t.x,z:t.z});return true;}}
-  clampItem(it);return false;
+  const q=biggest(r),c={...it,room:r.id,x:(q[0]+q[2])/2,z:(q[1]+q[3])/2};let fitsSome=false;
+  for(const rot of [it.rot,(it.rot+90)%360]){
+    const t={...c,rot};clampItem(t);
+    if(!covered(rect(t),r.rects))continue;
+    fitsSome=true;
+    const ok=free(t)?t:findFree(t,Math.max(BB.w,BB.d));
+    if(ok){Object.assign(it,{room:r.id,rot:ok.rot,x:ok.x,z:ok.z});return'ok';}
+  }
+  return fitsSome?'nospace':'nofit';
 }
 $('brot').addEventListener('click',rotate);
 $('bdel').addEventListener('click',del);
 $('bundo').addEventListener('click',()=>{if(!undo)return;L.items.splice(Math.min(undo.idx,L.items.length),0,undo.item);selId=undo.item.id;undo=null;build();});
-$('selroom').addEventListener('change',e=>{const it=selItem(),r=roomById(e.target.value);if(!it||!r)return;place(it,r);refresh(true);});
-$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;selId=b.dataset.id;undo=null;refresh(true);});
+$('selroom').addEventListener('change',e=>{const it=selItem(),r=roomById(e.target.value);if(!it||!r)return;const res=place(it,r);notice=res==='ok'?'':T(res==='nofit'?'eFit':'eNoSpace',{room:theRoom(r)});refresh(true);});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;selId=b.dataset.id;undo=null;notice='';refresh(true);});
 addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('langOpts').hidden){setLangOpen(false);$('langTab').focus();return;}
   if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   const it=selItem();if(!it)return;
   const mv={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-  if(mv){e.preventDefault();it.x+=mv[0]*STEP;it.z+=mv[1]*STEP;clampItem(it);refresh(false);}
+  if(mv){e.preventDefault();moveTo(it,it.x+mv[0]*STEP,it.z+mv[1]*STEP);refresh(false);}
   else if(e.key==='r'||e.key==='R')rotate();
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del();}
 });
@@ -779,7 +831,7 @@ $('fnew').addEventListener('submit',e=>{
   if(!r){msg.textContent=T('eRoom');return;}
   const name=$('nName').value.trim().slice(0,60)||T('objN',{n:L.items.length+1});
   const it={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,w,d,h,room:r.id,x:0,z:0,rot:0,color:/^#[0-9a-f]{6}$/i.test($('nColor').value)?$('nColor').value:PAL[0]};
-  if(!place(it,r)){msg.textContent=T('eFit',{room:theRoom(r)});return;}
+  const res=place(it,r);if(res!=='ok'){msg.textContent=T(res==='nofit'?'eFit':'eNoSpace',{room:theRoom(r)});return;}
   L.items.push(it);selId=it.id;undo=null;
   dnew.close();build();showPanel();
 });
