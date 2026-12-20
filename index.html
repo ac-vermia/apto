@@ -319,53 +319,55 @@ function T(k,v={}){const row=hasKey(k)?TX[k]:null;const s=row?(row[LANGS.indexOf
 // Puertas: bisagra (x, z) en la cara del muro, ua = dirección del muro hacia el borde libre, up = hacia dónde abre.
 // Los clósets van embebidos en los muros: solo se dibujan sus puertas. Los baños no se usan: piso gris y sin rótulo.
 const PLAN_CM={
+  // x=0 es la cara interior del muro izquierdo de las habitaciones. La sala sale 53 cm más a la izquierda (512 arriba; 433 + 103 abajo).
   rooms:[
-    {id:'sala',rects:[[0,0,512,127],[0,127,636,297]]},
-    {id:'cocina',rects:[[649,127,929,297],[738,297,818,306]]}, // incluye el paso de 80 hacia la zona de ropas
-    {id:'ropas',rects:[[674,306,929,442]]},
-    {id:'pasillo',rects:[[433,297,536,701]]},
-    {id:'hab1',rects:[[549,621,897,917]]},
-    {id:'hab2',rects:[[0,612,348,907],[348,612,420,701]]},
-    {id:'hab3',rects:[[0,310,296,603],[296,519,420,603]]}
+    {id:'sala',rects:[[-53,0,459,127],[-53,127,583,297]]},
+    {id:'cocina',rects:[[596,127,876,297],[685,297,765,306]]}, // incluye el paso de 80 hacia la zona de ropas
+    {id:'ropas',rects:[[621,306,876,442]]},
+    {id:'pasillo',rects:[[380,297,483,701]]},
+    {id:'hab1',rects:[[496,621,844,917]]},
+    {id:'hab2',rects:[[0,612,348,907],[348,612,367,701]]},
+    {id:'hab3',rects:[[0,310,296,603],[296,519,367,603]]}
   ],
-  voids:[[549,310,661,608],[674,455,929,608]],
+  voids:[[496,310,608,608],[621,455,876,608]],
   walls:[
-    [-13,-13,0,920],            // exterior izquierdo
-    [-13,-13,525,0],            // exterior superior de la sala
-    [512,-13,525,127],          // muro derecho de la sala (127)
-    [512,114,542,127],[636,114,942,127], // exterior superior con la puerta principal (30 + 94)
-    [929,114,942,621],          // exterior derecho de cocina, zona ropas y baño 2
-    [897,608,910,930],          // exterior derecho de la hab 1
+    [-66,-13,-53,310],          // exterior izquierdo de la sala
+    [-66,-13,472,0],            // exterior superior de la sala (512)
+    [459,-13,472,127],          // muro derecho de la sala (127)
+    [459,114,489,127],[583,114,889,127], // exterior superior con la puerta principal (30 + 94)
+    [876,114,889,621],          // exterior derecho de cocina, zona ropas y baño 2
+    [844,608,857,930],          // exterior derecho de la hab 1
+    [-13,297,0,920],            // exterior izquierdo de las habitaciones
     [-13,907,348,920],          // exterior inferior de la hab 2
-    [348,701,549,930],          // bloque de clósets al final del pasillo (hab 2 y hab 1)
-    [536,917,910,930],          // exterior inferior de la hab 1
-    [-13,297,433,310],          // sala / hab 3
-    [420,297,433,523],[420,603,433,621], // pasillo, lado izquierdo (vanos de las puertas de hab 3 y hab 2)
-    [296,310,420,519],          // clóset de la hab 3 con su quiebre
-    [-13,603,420,612],          // hab 3 / hab 2 (9 cm)
-    [536,297,549,453],[536,512,549,621], // pasillo, lado derecho (vanos del baño 1 y de la hab 1)
-    [536,297,661,310],          // fondo del hall, sobre el baño 1
-    [636,114,649,211],          // muro izquierdo de la cocina (84) y vano de la puerta (86)
-    [649,297,738,306],[818,297,942,306], // cocina / zona ropas (9 cm) con el paso de 80
-    [661,306,674,608],          // zona ropas y baño 2 / baño 1
-    [661,442,942,455],          // zona ropas / baño 2
-    [536,608,801,621],[862,608,942,621] // hab 1 / baños, con la puerta del baño 2 (61)
+    [348,701,496,930],          // bloque de clósets al final del pasillo (hab 2 y hab 1)
+    [483,917,857,930],          // exterior inferior de la hab 1
+    [-66,297,380,310],          // sala / hab 3
+    [367,297,380,523],[367,603,380,621], // pasillo, lado izquierdo (vanos de las puertas de hab 3 y hab 2)
+    [296,310,367,519],          // clóset de la hab 3 con su quiebre
+    [-13,603,367,612],          // hab 3 / hab 2 (9 cm)
+    [483,297,496,453],[483,512,496,621], // pasillo, lado derecho (vanos del baño 1 y de la hab 1)
+    [483,297,608,310],          // fondo del hall, sobre el baño 1
+    [583,114,596,211],          // muro izquierdo de la cocina (84) y vano de la puerta (86)
+    [596,297,685,306],[765,297,889,306], // cocina / zona ropas (9 cm) con el paso de 80
+    [608,306,621,608],          // zona ropas y baño 2 / baño 1
+    [608,442,889,455],          // zona ropas / baño 2
+    [483,608,748,621],[809,608,889,621] // hab 1 / baños, con la puerta del baño 2 (61)
   ],
   doors:[
-    {id:'principal',kind:'main',room:'sala',x:636,z:127,ua:[-1,0],up:[0,1],w:94},
-    {id:'d-cocina',kind:'room',room:'cocina',x:649,z:297,ua:[0,-1],up:[1,0],w:86},
-    {id:'d-hab3',kind:'room',room:'hab3',x:420,z:603,ua:[0,-1],up:[-1,0],w:80},
-    {id:'d-hab2',kind:'room',room:'hab2',x:420,z:621,ua:[0,1],up:[-1,0],w:80},
-    {id:'d-hab1',kind:'room',room:'hab1',x:549,z:621,ua:[0,1],up:[1,0],w:80},
-    {id:'d-bano1',kind:'bath',room:'',x:549,z:453,ua:[0,1],up:[1,0],w:59},
-    {id:'d-bano2',kind:'bath',room:'',x:862,z:608,ua:[-1,0],up:[0,-1],w:61}
+    {id:'principal',kind:'main',room:'sala',x:583,z:127,ua:[-1,0],up:[0,1],w:94},
+    {id:'d-cocina',kind:'room',room:'cocina',x:596,z:297,ua:[0,-1],up:[1,0],w:86},
+    {id:'d-hab3',kind:'room',room:'hab3',x:367,z:603,ua:[0,-1],up:[-1,0],w:80},
+    {id:'d-hab2',kind:'room',room:'hab2',x:367,z:621,ua:[0,1],up:[-1,0],w:80},
+    {id:'d-hab1',kind:'room',room:'hab1',x:496,z:621,ua:[0,1],up:[1,0],w:80},
+    {id:'d-bano1',kind:'bath',room:'',x:496,z:453,ua:[0,1],up:[1,0],w:59},
+    {id:'d-bano2',kind:'bath',room:'',x:809,z:608,ua:[-1,0],up:[0,-1],w:61}
   ],
   closets:[ // [id, cuarto, x de la cara, z inicial, largo, puertas, abre hacia +x (1) o -x (-1)]
     ['c-hab3','hab3',296,310,209,4,-1],
     ['c-hab2','hab2',348,710,197,4,-1],
-    ['c-hab1','hab1',549,703,214,4,1],
-    ['c-pasillo','pasillo',536,307,52,1,-1],
-    ['c-ropas','ropas',674,306,66,1,1]
+    ['c-hab1','hab1',496,703,214,4,1],
+    ['c-pasillo','pasillo',483,307,52,1,-1],
+    ['c-ropas','ropas',621,306,66,1,1]
   ]
 };
 function buildDef(){
@@ -380,7 +382,7 @@ function buildDef(){
     voids:PLAN_CM.voids.map(R),walls:PLAN_CM.walls.map(R),doors,fixed:[],items:[]};
 }
 const DEF=buildDef();
-const KEY='trasteo-apto-v3';
+const KEY='trasteo-apto-v4';
 const PAL=['#40A049','#2f7fbf','#c77d2e','#8e5bb5','#c9a227','#3aa8a0','#b5566a','#6d7f2f'];
 const STEP=0.05, MAXITEMS=100, EPS=1e-6;
 const clone=o=>JSON.parse(JSON.stringify(o));
