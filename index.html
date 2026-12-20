@@ -83,7 +83,8 @@ details textarea{margin-top:6px}
  header{top:calc(38px + env(safe-area-inset-top));left:10px;right:10px;gap:8px}
  h1{font-size:26px}
  header p{display:none}
- .btns{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+ .btns{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+ #bnew{order:-1;grid-column:1/-1}
  .btns button{padding:0 6px;font-size:14px}
  aside{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;padding:10px 12px;max-height:44vh}
  aside.min{left:auto;right:8px}
@@ -118,7 +119,6 @@ try{if(localStorage.getItem('trasteo-lang')==='en'){document.documentElement.lan
     <button id="b3d" aria-pressed="true">3D</button>
     <button id="bplan" aria-pressed="false" data-i18n="plan">Planta</button>
     <button id="bnew" class="primary" data-i18n="newObj">Nuevo objeto</button>
-    <button id="brooms" data-i18n="rooms">Cuartos</button>
     <button id="bexp" data-i18n="export">Exportar</button>
     <button id="bimp" data-i18n="import">Importar</button>
   </div>
@@ -169,14 +169,6 @@ try{if(localStorage.getItem('trasteo-lang')==='en'){document.documentElement.lan
   </form>
 </dialog>
 
-<dialog id="drooms">
-  <h2 data-i18n="rooms">Cuartos</h2>
-  <p data-i18n="roomsIntro">Cambia el nombre de cada cuarto. Las medidas son el espacio libre entre muros.</p>
-  <div id="roomFields"></div>
-  <div class="row">
-    <button id="broomsClose" class="primary" data-i18n="done">Listo</button>
-  </div>
-</dialog>
 
 <dialog id="dexp">
   <h2 data-i18n="expTitle">Exportar distribución</h2>
@@ -817,7 +809,6 @@ function setLang(l){
   if(!LANGS.includes(l))return;
   lang=l;try{localStorage.setItem(LANGKEY,l);}catch{}
   applyStatic();
-  if(drooms.open)fillRooms();
   build();
 }
 
@@ -848,15 +839,6 @@ $('fnew').addEventListener('submit',e=>{
   dnew.close();build();showPanel();
 });
 
-// ---------- Cuartos ----------
-const drooms=$('drooms');
-function fillRooms(){
-  $('roomFields').innerHTML=L.rooms.map((r,i)=>`<label class="rname" for="rn${i}">${esc(T('roomN',{n:i+1}))} <small>· ${sizeText(r)}</small></label><input type="text" id="rn${i}" data-room="${esc(r.id)}" maxlength="40" value="${esc(rn(r))}" autocomplete="off">`).join('');
-}
-$('brooms').addEventListener('click',()=>{fillRooms();drooms.showModal();});
-$('roomFields').addEventListener('input',e=>{const r=roomById(e.target.dataset.room);if(!r)return;const v=e.target.value.trim();if(v&&v!==rn(r)){r.name=v.slice(0,40);r.auto=false;build();}});
-$('roomFields').addEventListener('change',e=>{const r=roomById(e.target.dataset.room);if(r&&!e.target.value.trim())e.target.value=rn(r);});
-$('broomsClose').addEventListener('click',()=>drooms.close());
 
 // ---------- Vistas ----------
 function setView(plan){cam=plan?ortho:persp;ctl.enabled=!plan;ctl2.enabled=plan;sun.castShadow=!plan;$('b3d').setAttribute('aria-pressed',!plan);$('bplan').setAttribute('aria-pressed',plan);resize();}
