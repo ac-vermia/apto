@@ -293,6 +293,9 @@ const TX={
   'fixed.meson':['Mesón','Counter'],
   'the.fixed.meson':['el mesón','the counter'],
   mesonNote:['en L · fondo 63 cm','L-shaped · 63 cm deep'],
+  'fixed.lavadero':['Lavadero','Laundry sink'],
+  'the.fixed.lavadero':['el lavadero','the laundry sink'],
+  'note.lavadero':['59 × 76 cm','59 × 76 cm'],
   'room.sala':['Sala comedor','Living-dining room'],
   'room.cocina':['Cocina','Kitchen'],
   'room.ropas':['Zona ropas','Laundry area'],
@@ -369,7 +372,7 @@ const PLAN_CM={
     ['c-hab2','hab2',348,710,197,4,-1],
     ['c-hab1','hab1',496,703,214,4,1],
     ['c-pasillo','pasillo',483,307,52,1,-1],
-    ['c-ropas','ropas',621,306,66,1,1]
+    ['c-ropas','ropas',621,306,60,1,1]
   ]
 };
 function buildDef(){
@@ -385,7 +388,8 @@ function buildDef(){
     // Mesón en L de la cocina, 63 cm de fondo y 90 de alto: 168 cm por el muro de arriba desde la esquina contraria a la puerta,
     // y por el muro derecho hasta el muro de abajo (170 cm desde la esquina)
     fixed:[{id:'meson-1',key:'meson',auto:true,label:true,kind:'box',room:'cocina',x:m(792),z:1.585,w:m(168),d:m(63),h:0.9,rot:0},
-           {id:'meson-2',key:'meson',auto:true,kind:'box',room:'cocina',x:8.445,z:2.435,w:m(63),d:m(107),h:0.9,rot:0}]};
+           {id:'meson-2',key:'meson',auto:true,kind:'box',room:'cocina',x:8.445,z:2.435,w:m(63),d:m(107),h:0.9,rot:0},
+           {id:'lavadero-1',key:'lavadero',auto:true,label:true,kind:'box',room:'ropas',x:6.505,z:4.04,w:m(59),d:m(76),h:0.9,rot:0}]};
 }
 const DEF=buildDef();
 const KEY='trasteo-apto-v4';
@@ -405,7 +409,16 @@ const rn=r=>isAuto(r)?T('room.'+r.id):r.name;
 const roomName=id=>{const r=roomById(id);return r?rn(r):'—';};
 const fn=f=>f.auto&&hasKey('fixed.'+f.key)?T('fixed.'+f.key):f.name;
 const theFixed=f=>f.auto&&hasKey('the.fixed.'+f.key)?T('the.fixed.'+f.key):f.name;
-function ensureFixed(){if(!L.fixed.some(f=>f.key==='meson')&&L.rooms.some(r=>r.id==='cocina'))L.fixed.push(...clone(DEF.fixed));}
+// Agrega los elementos fijos que falten (mesón, lavadero) en planos guardados antes de que existieran
+function ensureFixed(){
+  for(const key of [...new Set(DEF.fixed.map(f=>f.key))]){
+    const add=DEF.fixed.filter(f=>f.key===key);
+    if(!L.fixed.some(f=>f.key===key)&&add.every(f=>L.rooms.some(r=>r.id===f.room)))L.fixed.push(...clone(add));
+  }
+  // La puerta del clóset de la zona de ropas pasó de 66 a 60 cm para no chocar con el lavadero
+  const nd=DEF.doors.find(d=>d.id==='c-ropas-1'),od=L.doors.find(d=>d.id==='c-ropas-1');
+  if(nd&&od&&Math.abs(od.w-0.66)<EPS&&Math.abs(od.x-nd.x)<EPS&&Math.abs(od.z-nd.z)<EPS)od.w=nd.w;
+}
 const inText=r=>isAuto(r)?rn(r).toLowerCase():r.name;
 const theRoom=r=>!r?'—':isAuto(r)&&hasKey('the.room.'+r.id)?T('the.room.'+r.id):r.name;
 const area=rects=>rects.reduce((s,q)=>s+(q[2]-q[0])*(q[3]-q[1]),0);
@@ -616,13 +629,13 @@ function build(){
     const leaf=new THREE.Mesh(leafGeo,cl?closetLeafMat:leafMat);
     leaf.position.set(d.x+d.up[0]*d.w/2+d.ua[0]*lt/2,lh/2,d.z+d.up[1]*d.w/2+d.ua[1]*lt/2);leaf.castShadow=true;world.add(leaf);
   }
-  // Elementos fijos (mesón): cajas que bloquean los objetos
+  // Elementos fijos (mesón, lavadero): cajas que bloquean los objetos
   for(const f of L.fixed){
     if(f.kind!=='box')continue;
     const geo=new THREE.BoxGeometry(f.w,f.h,f.d),m=new THREE.Mesh(geo,fixedMat);
     m.position.set(f.x,f.h/2,f.z);m.castShadow=m.receiveShadow=true;
     const em=new THREE.LineBasicMaterial({color:0x5b6b5c});em.userData.own=true;m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),em));
-    if(f.label){const lab=flat(f.w*0.96,f.d*0.96,twoLines(fn(f),T('mesonNote'),'#1d2a1e','#3d4a3e'));lab.position.y=f.h/2+0.002;m.add(lab);}
+    if(f.label){const lab=flat(f.w*0.96,f.d*0.96,twoLines(fn(f),T(hasKey('note.'+f.key)?'note.'+f.key:'mesonNote'),'#1d2a1e','#3d4a3e'));lab.position.y=f.h/2+0.002;m.add(lab);}
     world.add(m);
   }
   // Nombre y medida de cada cuarto en el piso, en su rectángulo más grande
