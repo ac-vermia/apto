@@ -162,6 +162,7 @@ try{if(localStorage.getItem('trasteo-lang')==='en'){document.documentElement.lan
     <label for="nColor" data-i18n="color">Color</label>
     <input type="color" id="nColor" value="#40A049">
     <p class="err" id="newMsg" role="alert"></p>
+    <button type="button" id="bperson" data-i18n="addPerson" hidden>Agregar persona (46 × 28 × 170 cm)</button>
     <div class="row">
       <button type="submit" class="primary" data-i18n="create">Crear</button>
       <button type="button" id="bnewClose" data-i18n="cancel">Cancelar</button>
@@ -281,6 +282,8 @@ const TX={
   eNoSpace:['No queda espacio libre para este objeto en {room}.','There’s no free space left for this object in {room}.'],
   eNoRot:['No hay espacio para girarlo aquí; muévelo a un lugar más libre.','There’s no room to rotate it here; move it somewhere freer.'],
   objN:['Objeto {n}','Object {n}'],
+  personN:['Persona','Person'],
+  addPerson:['Agregar persona (46 × 28 × 170 cm)','Add a person (46 × 28 × 170 cm)'],
   eBigFile:['El archivo es demasiado grande para una distribución.','The file is too large for a layout.'],
   eJson:['El texto no es un JSON válido. Revisa que lo hayas copiado completo.','The text isn’t valid JSON. Check that you copied all of it.'],
   eNoLayout:['El texto no tiene una distribución.','The text has no layout in it.'],
@@ -489,12 +492,36 @@ const gridMat=new THREE.LineBasicMaterial({color:0xc4d6c6});
 const fixedMat=new THREE.MeshStandardMaterial({color:0xb9c2b8,roughness:.7});
 let meshes=[], BB=bounds();
 
-function fp(it){return it.rot%180===0?[it.w,it.d]:[it.d,it.w];}
+function fp(it){if(it.rot%90!==0){const s=(it.w+it.d)/Math.SQRT2;return[s,s];}return it.rot%180===0?[it.w,it.d]:[it.d,it.w];}
+// ---------- Persona: camina por todo el apartamento, pasando por las puertas de los cuartos ----------
+const isPerson=it=>it&&it.kind==='person';
+let pAreaKey='',pArea=[];
+// Zona de la persona: todos los cuartos más el hueco de cada puerta entre cuartos (no baños, clósets ni la entrada)
+function personRects(){
+  const key=JSON.stringify([L.rooms.map(r=>r.rects),L.doors]);if(key===pAreaKey)return pArea;
+  const all=L.rooms.flatMap(r=>r.rects),out=[...all];
+  for(const d of L.doors){
+    if(d.kind!=='room')continue;
+    const cx=d.x+d.ua[0]*d.w/2,cz=d.z+d.ua[1]*d.w/2;let t=0;
+    for(let k=0.01;k<=0.3;k+=0.01){const qx=cx-d.up[0]*k,qz=cz-d.up[1]*k;if(all.some(q=>qx>q[0]+EPS&&qx<q[2]-EPS&&qz>q[1]+EPS&&qz<q[3]-EPS)){t=k+0.005;break;}}
+    if(!t)continue;
+    const xs=[d.x,d.x+d.ua[0]*d.w,d.x-d.up[0]*t,d.x+d.up[0]*0.01],zs=[d.z,d.z+d.ua[1]*d.w,d.z-d.up[1]*t,d.z+d.up[1]*0.01];
+    const r=d.ua[0]!==0?[Math.min(xs[0],xs[1]),Math.min(zs[2],zs[3]),Math.max(xs[0],xs[1]),Math.max(zs[2],zs[3])]
+                       :[Math.min(xs[2],xs[3]),Math.min(zs[0],zs[1]),Math.max(xs[2],xs[3]),Math.max(zs[0],zs[1])];
+    out.push(r.map(v=>Math.round(v*1000)/1000));
+  }
+  pAreaKey=key;pArea=out;return out;
+}
+// Rectángulos donde puede estar un objeto: su cuarto, o toda la casa si es la persona
+function areaOf(it){if(isPerson(it))return personRects();const r=roomById(it.room);return r?r.rects:null;}
+// El cuarto de la persona es el que tiene su centro (en el hueco de una puerta conserva el anterior)
+function personRoom(it){const r=L.rooms.find(r=>r.rects.some(q=>it.x>q[0]-EPS&&it.x<q[2]+EPS&&it.z>q[1]-EPS&&it.z<q[3]+EPS));if(r)it.room=r.id;}
 function rect(it){const [fw,fd]=fp(it);return{x0:it.x-fw/2,x1:it.x+fw/2,z0:it.z-fd/2,z1:it.z+fd/2};}
-function fits(it){const r=roomById(it.room);return !r||covered(rect(it),r.rects);}
+function fits(it){const a=areaOf(it);return !a||covered(rect(it),a);}
 // Deja el objeto dentro de su cuarto. Un cuarto puede tener varios rectángulos (sala en L, habitaciones con quiebre):
 // vale cualquier posición en la que todo el objeto quede dentro de la unión de esos rectángulos.
 function clampItem(it){
+  if(isPerson(it))return; // la persona no se encaja: se frena contra muros y objetos al moverla
   const r=roomById(it.room);if(!r)return;
   if(covered(rect(it),r.rects))return;
   const [fw,fd]=fp(it),R=r.rects;
@@ -555,6 +582,41 @@ function wallGeometry(cut){
   return{boxes:boxes.map(b=>[m(b[0]+gx0),m(b[1]+gz0),m(b[2]+gx0),m(b[3]+gz0)]),lines:lines.map(l=>[m(l[0]+gx0),m(l[1]+gz0),m(l[2]+gx0),m(l[3]+gz0)])};
 }
 
+// Figura de la persona: caja invisible para tocarla y arrastrarla, contorno en el piso y cuerpo de contextura promedio.
+// Mira hacia +z local (la nariz y los pies marcan el frente).
+function personMesh(it){
+  const hit=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});hit.userData.own=true;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(it.w,it.h,it.d),hit);m.userData.id=it.id;
+  const y0=-it.h/2,k=it.h/1.7;
+  const om=new THREE.LineBasicMaterial({color:0x1d4f22});om.userData.own=true;
+  const hw=it.w/2,hd=it.d/2,oy=y0+0.006;
+  m.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[-hw,-hd],[hw,-hd],[hw,-hd],[hw,hd],[hw,hd],[-hw,hd],[-hw,hd],[-hw,-hd],[-0.07,hd-0.1],[0,hd-0.02],[0,hd-0.02],[0.07,hd-0.1]].map(([x,z])=>new THREE.Vector3(x,oy,z))),om));
+  const body=new THREE.MeshStandardMaterial({color:it.color,roughness:.6});body.userData.own=true;
+  const skin=new THREE.MeshStandardMaterial({color:0xd9a77c,roughness:.7});skin.userData.own=true;
+  const dark=new THREE.MeshStandardMaterial({color:0x2b2f2c,roughness:.8});dark.userData.own=true;
+  m.userData.body=body;
+  const add=(geo,mat,x,y,z,sx=1,sy=1,sz=1)=>{const p=new THREE.Mesh(geo,mat);p.position.set(x,y0+y*k,z);p.scale.set(sx,sy,sz);p.castShadow=true;m.add(p);return p;};
+  for(const s of [-1,1]){
+    add(new THREE.CylinderGeometry(0.06,0.055,0.8*k,12),dark,s*0.085,0.44,0);           // piernas
+    add(new THREE.BoxGeometry(0.1,0.06,0.25),dark,s*0.085,0.03,0.03);                   // zapatos
+    const a=add(new THREE.CapsuleGeometry(0.042,0.5*k,4,10),body,s*0.19,1.13,0);        // brazos
+    a.rotation.z=s*0.06;
+  }
+  add(new THREE.CapsuleGeometry(0.16,0.3*k,4,14),body,0,1.17,0,1.05,1,0.72);           // tronco
+  add(new THREE.CylinderGeometry(0.05,0.05,0.09,10),skin,0,1.52,0);                    // cuello
+  add(new THREE.SphereGeometry(0.105,18,14),skin,0,1.59,0,1,1.12,1);                   // cabeza
+  add(new THREE.SphereGeometry(0.11,18,10,0,Math.PI*2,0,Math.PI/2.2),dark,0,1.62,-0.008,1,1.05,1.02); // pelo
+  add(new THREE.ConeGeometry(0.022,0.05,8),skin,0,1.585,0.115).rotation.x=Math.PI/2;   // nariz
+  return m;
+}
+// Agrega una persona de contextura promedio en la sala (46 cm de hombros, 28 cm de fondo, 1,70 m de alto)
+function addPerson(){
+  if(L.items.some(isPerson)||L.items.length>=MAXITEMS)return false;
+  const r=roomById('sala')||L.rooms[0];if(!r)return false;
+  const it={id:'persona',kind:'person',name:T('personN'),w:0.46,d:0.28,h:1.7,room:r.id,x:0,z:0,rot:0,color:'#2f7fbf'};
+  if(place(it,r)!=='ok')return false;
+  L.items.push(it);return true;
+}
 // Rótulos dibujados en canvas
 function textTex(wm,hm,draw){
   const ppm=Math.min(256,1024/Math.max(wm,hm));
@@ -650,6 +712,7 @@ function build(){
   }
   // Objetos
   for(const it of L.items){
+    if(isPerson(it)){const m=personMesh(it);world.add(m);meshes.push(m);continue;}
     const mat=new THREE.MeshStandardMaterial({color:it.color,roughness:.5});mat.userData.own=true;
     const geo=new THREE.BoxGeometry(it.w,it.h,it.d),m=new THREE.Mesh(geo,mat);
     m.castShadow=m.receiveShadow=true;m.userData.id=it.id;
@@ -671,7 +734,7 @@ function warnings(){
   for(const it of L.items){
     const w=[];
     if(!fits(it))w.push(T('wBig',{room:theRoom(roomById(it.room))}));
-    for(const d of L.doors)if(hitsDoor(it,d))w.push(doorWarn(d));
+    if(!isPerson(it))for(const d of L.doors)if(hitsDoor(it,d))w.push(doorWarn(d));
     for(const f of L.fixed)if(overlaps(it,f))w.push(f.kind==='floor'?T('wSpace',{name:theFixed(f)}):T('wCross',{name:theFixed(f)}));
     for(const o of L.items)if(o!==it&&overlaps(it,o))w.push(T('wCross',{name:o.name}));
     out[it.id]=[...new Set(w)];
@@ -684,7 +747,7 @@ function refresh(full){
   for(const m of meshes){
     const it=L.items.find(i=>i.id===m.userData.id);if(!it)continue;
     m.position.set(it.x,it.h/2,it.z);m.rotation.y=-it.rot*Math.PI/180;
-    m.material.color.set(warn[it.id].length?'#e5484d':it.color);
+    (m.userData.body||m.material).color.set(warn[it.id].length?'#e5484d':it.color);
     m.children[0].material.color.set(it.id===selId?'#f5b700':'#1d4f22');
   }
   const it=L.items.find(i=>i.id===selId);
@@ -752,9 +815,19 @@ addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 const selItem=()=>L.items.find(i=>i.id===selId);
 // ---------- Sin encimar: los objetos se frenan contra los demás ----------
 const others=it=>[...L.fixed.filter(f=>f.kind==='box'),...L.items.filter(o=>o.id!==it.id)];
-function free(it){const r=roomById(it.room);return(!r||covered(rect(it),r.rects))&&!others(it).some(o=>overlaps(it,o));}
+function free(it){const a=areaOf(it);return(!a||covered(rect(it),a))&&!others(it).some(o=>overlaps(it,o));}
+// La persona avanza en pasos de 1 cm: primero en línea recta y luego por cada eje, sin atravesar muros ni objetos
+function movePerson(it,tx,tz){
+  let c={...it};
+  const walk=(dx,dz)=>{const n=Math.ceil(Math.hypot(dx,dz)/0.01);if(!n)return;const sx=dx/n,sz=dz/n;
+    for(let i=0;i<n;i++){const t={...c,x:c.x+sx,z:c.z+sz};if(!free(t))break;c=t;}};
+  if(free(c)){walk(tx-c.x,tz-c.z);walk(tx-c.x,0);walk(0,tz-c.z);walk(tx-c.x,0);}
+  else c={...c,x:tx,z:tz};
+  it.x=Math.round(c.x*1000)/1000;it.z=Math.round(c.z*1000)/1000;personRoom(it);
+}
 // Lleva el objeto hacia (tx, tz) sin salirse del cuarto ni encimarse: si choca, se desliza por cada eje hasta quedar pegado
 function moveTo(it,tx,tz){
+  if(isPerson(it)){movePerson(it,tx,tz);return;}
   const t={...it,x:tx,z:tz};clampItem(t);
   if(free(t)||!free(it)){it.x=t.x;it.z=t.z;return;}
   let c={...it};
@@ -775,7 +848,7 @@ function moveTo(it,tx,tz){
 }
 // Busca el lugar libre más cercano en el cuarto, en una espiral de 10 cm
 function findFree(it,maxR){
-  const r=roomById(it.room);if(!r)return null;
+  if(!areaOf(it))return null;
   const s=0.1,n=Math.ceil(maxR/s);
   for(let k=0;k<=n;k++){
     let best=null,bd=Infinity;
@@ -790,9 +863,9 @@ function findFree(it,maxR){
 let notice='';
 function rotate(){
   const it=selItem();if(!it)return;
-  const t={...it,rot:(it.rot+90)%360};clampItem(t);
+  const t={...it,rot:(it.rot+(isPerson(it)?45:90))%360};clampItem(t);
   const ok=free(t)?t:findFree(t,1);
-  if(ok){it.rot=ok.rot;it.x=ok.x;it.z=ok.z;notice='';}else notice=T('eNoRot');
+  if(ok){it.rot=ok.rot;it.x=ok.x;it.z=ok.z;if(isPerson(it))personRoom(it);notice='';}else notice=T('eNoRot');
   refresh(true);
 }
 function del(){
@@ -803,7 +876,7 @@ function del(){
 // Devuelve 'ok', 'nofit' (más grande que el cuarto) o 'nospace' (no queda un lugar libre); con error no lo cambia
 function place(it,r){
   const q=biggest(r),c={...it,room:r.id,x:(q[0]+q[2])/2,z:(q[1]+q[3])/2};let fitsSome=false;
-  for(const rot of [it.rot,(it.rot+90)%360]){
+  for(const rot of isPerson(it)?[it.rot]:[it.rot,(it.rot+90)%360]){
     const t={...c,rot};clampItem(t);
     if(!covered(rect(t),r.rects))continue;
     fitsSome=true;
@@ -860,10 +933,11 @@ $('bnew').addEventListener('click',()=>{
   $('nRoom').innerHTML=L.rooms.map(r=>`<option value="${esc(r.id)}">${esc(rn(r))}</option>`).join('');
   $('nRoom').value=cur?cur.room:(L.rooms.find(r=>r.id==='sala')||L.rooms[0]).id;
   $('nName').value='';$('nW').value='';$('nD').value='';$('nH').value='';
-  $('nColor').value=PAL[L.items.length%PAL.length];$('newMsg').textContent='';
+  $('nColor').value=PAL[L.items.length%PAL.length];$('newMsg').textContent='';$('bperson').hidden=L.items.some(isPerson);
   dnew.showModal();$('nName').focus();
 });
 $('bnewClose').addEventListener('click',()=>dnew.close());
+$('bperson').addEventListener('click',()=>{if(addPerson()){selId='persona';undo=null;dnew.close();build();showPanel();}else $('newMsg').textContent=T('eNoSpace',{room:theRoom(roomById('sala')||L.rooms[0])});});
 $('fnew').addEventListener('submit',e=>{
   e.preventDefault();
   const msg=$('newMsg'),w=num($('nW').value)/100,d=num($('nD').value)/100,h=num($('nH').value)/100,r=roomById($('nRoom').value);
@@ -954,7 +1028,8 @@ function parseLayout(txt){
     const room=rid.has(it.room)?it.room:rooms[0].id,q=biggest(rooms.find(x=>x.id===room));
     return{id:uid(it.id,'o'+i),name:str(it.name,60,T('objN',{n:i+1})),w:it.w,d:it.d,h:it.h,room,
       x:isNum(it.x,-100,100)?it.x:(q[0]+q[2])/2,z:isNum(it.z,-100,100)?it.z:(q[1]+q[3])/2,
-      rot:[0,90,180,270].includes(it.rot)?it.rot:0,
+      rot:(it.kind==='person'?[0,45,90,135,180,225,270,315]:[0,90,180,270]).includes(it.rot)?it.rot:0,
+      ...(it.kind==='person'?{kind:'person'}:{}),
       color:/^#[0-9a-f]{6}$/i.test(it.color)?it.color:PAL[i%PAL.length]};
   });
   return{name:str(o.nombre,80,''),L:{ver:4,h,rooms,voids,walls,doors,fixed,items}};
@@ -963,7 +1038,7 @@ $('bimp').addEventListener('click',()=>{$('impTxt').value='';$('impFile').value=
 function applyText(txt){try{const p=parseLayout(txt);L=p.L;ensureFixed();vname=p.name;selId=null;undo=null;build();placeCamera();dimp.close();}catch(err){$('impMsg').textContent=err.message;}}
 $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(f.size>500000){$('impMsg').textContent=T('eBigFile');return;}$('impMsg').textContent='';applyText(await f.text());e.target.value='';});
 $('bapply').addEventListener('click',()=>applyText($('impTxt').value));
-$('breset').addEventListener('click',()=>{L=clone(DEF);vname='';selId=null;undo=null;build();placeCamera();dimp.close();});
+$('breset').addEventListener('click',()=>{L=clone(DEF);addPerson();vname='';selId=null;undo=null;build();placeCamera();dimp.close();});
 $('bimpClose').addEventListener('click',()=>dimp.close());
 
 // ---------- Guardado local y arranque ----------
@@ -974,6 +1049,7 @@ function start(data){
   if(!src){try{src=JSON.parse(localStorage.getItem(KEY)||'null');}catch{src=null;}}
   if(src&&src.L&&src.L.ver===4){try{const s=src.L,p=parseLayout({nombre:src.vname||'',apto:{h:s.h,rooms:s.rooms,voids:s.voids,walls:s.walls,doors:s.doors,fixed:s.fixed},items:s.items});L=p.L;vname=p.name;}catch{L=clone(DEF);}}
   ensureFixed();
+  {let f=null;try{f=localStorage.getItem('trasteo-persona')}catch{}if(f!=='1'){addPerson();try{localStorage.setItem('trasteo-persona','1')}catch{}}}
   applyStatic();
   build();placeCamera();
   $('load').remove();
